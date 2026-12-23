@@ -2,6 +2,8 @@
 
 Every day, one new dish, only seven ingredients.
 
+**[Open the app](https://batulidris.github.io/7-ingredients/)**
+
 Most calorie apps tell you what you ate. 7 Ingredients starts earlier: what can I cook with what I have, what do I need to buy, and how does it fit my goal?
 
 ## Try it in a minute
