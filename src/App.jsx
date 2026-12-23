@@ -15,7 +15,7 @@ export default function App() {
 
   return (
     <>
-      <header><h1>Cute Kitchen</h1></header>
+      <header><h1>7 Ingredients</h1></header>
       <nav aria-label="Main">
         {TABS.map((t) => (
           <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}>{t}</button>
@@ -52,6 +52,8 @@ function Today({ state, patch }) {
 
   return (
     <>
+      <DishOfTheDay dish={dishOn(date)} state={state} patch={patch} />
+
       <section className="cup-card">
         <div className="cup" aria-hidden="true">
           <div style={{ height: `${goal ? Math.min(100, (eaten / goal) * 100) : 0}%` }} />
@@ -65,8 +67,6 @@ function Today({ state, patch }) {
           </label>
         </div>
       </section>
-
-      <DishOfTheDay dish={dishOn(date)} state={state} patch={patch} />
 
       <section>
         <h2>You can cook now</h2>

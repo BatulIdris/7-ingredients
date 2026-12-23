@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-const KEY = 'cute-kitchen'
+const KEY = '7-ingredients'
 export const empty = { goal: 0, foods: [], recipes: [], planned: [], log: [] }
 
 // Calories are approximate; every food can be replaced with the numbers on your own packet.
