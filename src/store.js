@@ -12,11 +12,11 @@ export const example = {
     { id: 'spinach', name: 'Spinach', unit: 'g', kcal: 23, per: 100, have: 120 },
     { id: 'tortilla', name: 'Tortillas', unit: 'each', kcal: 140, per: 1, have: 2 },
     { id: 'beans', name: 'Black beans', unit: 'g', kcal: 91, per: 100, have: 0 },
-    { id: 'cheddar', name: 'Cheddar', unit: 'g', kcal: 403, per: 100, have: 80 },
+    { id: 'corn', name: 'Sweetcorn', unit: 'g', kcal: 86, per: 100, have: 150 },
   ],
   recipes: [
     { id: 'r1', name: 'Egg fried rice', servings: 2, items: [{ foodId: 'egg', qty: 3 }, { foodId: 'rice', qty: 150 }, { foodId: 'spinach', qty: 60 }] },
-    { id: 'r2', name: 'Bean and cheese tacos', servings: 2, items: [{ foodId: 'tortilla', qty: 4 }, { foodId: 'beans', qty: 240 }, { foodId: 'cheddar', qty: 60 }] },
+    { id: 'r2', name: 'Bean and corn tacos', servings: 2, items: [{ foodId: 'tortilla', qty: 4 }, { foodId: 'beans', qty: 240 }, { foodId: 'corn', qty: 100 }] },
   ],
   planned: ['r2'],
   log: [],
