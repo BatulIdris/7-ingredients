@@ -109,7 +109,7 @@ function Dish({ dish, label, state, patch, setHave }) {
           </div>
         )}
         <ol>{dish.steps.map((s) => <li key={s}>{s}</li>)}</ol>
-        <p className="muted">Salt and pepper are up to you. Put leftovers in the fridge within 2 hours and reheat until steaming. Eat leftover rice within a day.</p>
+        <p className="muted">Have salt and pepper? Add a pinch as you cook, then taste before serving. Put leftovers in the fridge within 2 hours and reheat until steaming. Eat leftover rice within a day.</p>
         <div className="buttons">
           {goal > 0 && kcal !== null && (
             <button onClick={() => patch({ log: [...log, { id: crypto.randomUUID(), date: today(), name: dish.name, kcal }] })}>Log {kcal} calories</button>
