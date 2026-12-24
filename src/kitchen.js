@@ -8,6 +8,19 @@ export const missing = (dish, have) => Object.keys(dish.items).filter((name) => 
 export const closestFirst = (dishes, have) =>
   dishes.toSorted((a, b) => missing(a, have).length - missing(b, have).length)
 
+// Your own recipes have no amounts, so there is nothing to scale.
+export const scaled = (dish, people) => ({
+  ...dish,
+  items: Object.fromEntries(Object.entries(dish.items).map(([name, qty]) => [name, qty && (qty * people) / dish.servings])),
+})
+
+// Whole eggs and onions, rounded up so you never buy too few. Grams and ml go to the nearest 5.
+export function amount(name, qty) {
+  if (!qty) return ''
+  const [unit] = pantry[name]
+  return unit === 'each' ? `${Math.ceil(qty - 1e-9)}` : `${Math.max(5, Math.round(qty / 5) * 5)} ${unit}`
+}
+
 // Adds up every planned dish first, so two dishes sharing a food ask for enough of it.
 export function shoppingList(planned, have) {
   const need = new Map()

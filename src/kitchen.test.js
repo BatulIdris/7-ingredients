@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { closestFirst, eatenOn, missing, shoppingList } from './kitchen.js'
+import { amount, closestFirst, eatenOn, missing, scaled, shoppingList } from './kitchen.js'
 import { fromFirstVersion } from './store.js'
 
 const friedRice = { name: 'Fried rice', items: { Eggs: 2, 'Rice': 100 } }
@@ -33,4 +33,14 @@ test('data from the first version carries over', () => {
   assert.deepEqual(next.myFoods, ['Mango'])
   assert.deepEqual(next.recipes.map((r) => [r.name, r.kcal, r.items]), [['Mango bowl', 100, { Mango: null }]])
   assert.equal(next.goal, 1800)
+})
+
+test('amounts scale to the people you cook for, and own recipes stay as they are', () => {
+  const dish = { servings: 3, items: { Eggs: 4, Rice: 225 } }
+  const forTwo = scaled(dish, 2).items
+  assert.equal(amount('Eggs', forTwo.Eggs), '3')
+  assert.equal(amount('Rice', forTwo.Rice), '150 g')
+  assert.equal(amount('Eggs', scaled(dish, 3).items.Eggs), '4')
+  assert.deepEqual(scaled({ servings: 2, items: { Mango: null } }, 5).items, { Mango: null })
+  assert.equal(amount('Mango', null), '')
 })

@@ -1,13 +1,8 @@
 import { useState } from 'react'
 import { dishes, isSauce, pantry, pickFor, shelves, weekOn } from './dishes.js'
-import { closestFirst, eatenOn, kcalPerServing, missing, shoppingList, today } from './kitchen.js'
+import { amount, closestFirst, eatenOn, kcalPerServing, missing, scaled, shoppingList, today } from './kitchen.js'
 import { example, useKitchen } from './store.js'
 
-const amount = (name, qty) => {
-  if (!qty) return ''
-  const unit = pantry[name]?.[0]
-  return unit === 'each' ? `${qty}` : `${qty} ${unit}`
-}
 const toggle = (list, item) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item])
 const TABS = { Cook, 'My kitchen': MyKitchen, Shopping, Calories }
 
@@ -33,7 +28,7 @@ export default function App() {
 }
 
 function Cook({ state, patch, all, setTab }) {
-  const { have } = state
+  const { have, people } = state
 
   if (have.every(isSauce)) {
     return (
@@ -54,6 +49,11 @@ function Cook({ state, patch, all, setTab }) {
   return (
     <section>
       <h2>Cook now</h2>
+      <div className="people" role="group" aria-label="How many people">
+        <button aria-label="Fewer people" disabled={people <= 1} onClick={() => patch({ people: people - 1 })}>−</button>
+        <span role="status">Cooking for {people}</span>
+        <button aria-label="More people" disabled={people >= 12} onClick={() => patch({ people: people + 1 })}>+</button>
+      </div>
       <p className="muted">{ready.length ? 'You have everything for these.' : "Nothing yet, but you're close to this one."}</p>
       <ul>
         <Dish dish={pick} label={ready.length ? "Tonight's pick" : 'Closest'} state={state} patch={patch} />
@@ -65,7 +65,7 @@ function Cook({ state, patch, all, setTab }) {
 }
 
 function Dish({ dish, label, state, patch }) {
-  const { have, planned, recipes, goal, log } = state
+  const { have, people, planned, recipes, goal, log } = state
   const need = missing(dish, have)
   const kcal = kcalPerServing(dish)
   const isPlanned = planned.includes(dish.name)
@@ -76,11 +76,11 @@ function Dish({ dish, label, state, patch }) {
         <summary>
           {dish.name}
           {label && <span className="label">{label}</span>}
-          <small>{[dish.minutes && `${dish.minutes} minutes`, `serves ${dish.servings}`, kcal !== null && `about ${kcal} calories each`].filter(Boolean).join(', ')}</small>
+          <small>{[dish.minutes && `${dish.minutes} minutes`, dish.own && `serves ${dish.servings}`, kcal !== null && `about ${kcal} calories each`].filter(Boolean).join(', ')}</small>
           {need.length > 0 && <small>Missing: {need.join(', ')}</small>}
         </summary>
         <ul className="ingredients">
-          {Object.entries(dish.items).map(([name, qty]) => <li key={name}>{name}<small>{amount(name, qty)}</small></li>)}
+          {Object.entries(scaled(dish, people).items).map(([name, qty]) => <li key={name}>{name}<small>{amount(name, qty)}</small></li>)}
         </ul>
         <ol>{dish.steps.map((s) => <li key={s}>{s}</li>)}</ol>
         <p className="muted">Salt and pepper are up to you. Put leftovers in the fridge within 2 hours and reheat until steaming. Eat leftover rice within a day.</p>
@@ -203,9 +203,9 @@ function MyKitchen({ state, patch, all }) {
 }
 
 function Shopping({ state, patch, all }) {
-  const { have, planned } = state
+  const { have, people, planned } = state
   const plan = all.filter((d) => planned.includes(d.name))
-  const list = shoppingList(plan, have)
+  const list = shoppingList(plan.map((d) => scaled(d, people)), have)
   const close = closestFirst(all, have).filter((d) => missing(d, have).length > 0)
   const row = (dish) => <Dish key={dish.name} dish={dish} state={state} patch={patch} />
   const week = weekOn(today())
@@ -222,7 +222,7 @@ function Shopping({ state, patch, all }) {
       <section>
         <h2>To buy</h2>
         {list.length === 0 ? <p className="muted">Your list is empty. Add a dinner below.</p>
-          : <p className="muted">For {plan.map((d) => d.name).join(', ')}</p>}
+          : <p className="muted">For {people}: {plan.map((d) => d.name).join(', ')}</p>}
         <ul>
           {list.map(({ name, qty }) => (
             <li key={name}>

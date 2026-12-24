@@ -3,7 +3,7 @@ import { pantry } from './dishes.js'
 
 const KEY = '7-ingredients-2'
 const FIRST_VERSION = '7-ingredients'
-const empty = { have: ['Cooking oil'], myFoods: [], recipes: [], planned: [], goal: 0, log: [] }
+const empty = { people: 2, have: ['Cooking oil'], myFoods: [], recipes: [], planned: [], goal: 0, log: [] }
 
 export const example = {
   ...empty,
