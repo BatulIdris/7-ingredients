@@ -79,6 +79,7 @@ function Dish({ dish, label, state, patch, setHave }) {
   const { have, people, planned, recipes, goal, log } = state
   const need = missing(dish, have)
   const kcal = kcalPerServing(dish)
+  const portions = scaled(dish, people)
   const isPlanned = planned.includes(dish.name)
 
   return (
@@ -91,7 +92,8 @@ function Dish({ dish, label, state, patch, setHave }) {
           {need.length > 0 && <small>Missing: {need.join(', ')}</small>}
         </summary>
         <ul className="ingredients">
-          {Object.entries(scaled(dish, people).items).map(([name, qty]) => <li key={name}>{name}<small>{amount(name, qty)}</small></li>)}
+          {Object.entries(portions.items).map(([name, qty]) => <li key={name}>{name}<small>{amount(name, qty)}</small></li>)}
+          {Object.entries(portions.flavor).map(([name, qty]) => <li key={name}>{name}<small>{amount(name, qty)}, for flavor</small></li>)}
         </ul>
         {need.length > 0 && (
           <div role="group" aria-label="Have one of these already?">
@@ -99,11 +101,11 @@ function Dish({ dish, label, state, patch, setHave }) {
             <Chips names={need} picked={have} onPick={setHave} />
           </div>
         )}
-        {dish.extras && (
-          <div role="group" aria-label="Make it tastier">
-            <h3>Make it tastier</h3>
-            <p className="muted">Optional. Tap what you have and we'll remember. For 2 people, try a quarter teaspoon of a spice while frying or roasting, or a splash of sauce near the end.</p>
-            <Chips names={dish.extras} picked={have} onPick={setHave} />
+        {dish.flavor && (
+          <div role="group" aria-label="Flavor">
+            <h3>Flavor</h3>
+            <p className="muted">Worth adding, but you can cook without it. Tap what you have and we'll remember.</p>
+            <Chips names={Object.keys(dish.flavor)} picked={have} onPick={setHave} />
           </div>
         )}
         <ol>{dish.steps.map((s) => <li key={s}>{s}</li>)}</ol>

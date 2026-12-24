@@ -26,8 +26,9 @@ npm test
 - React and Vite, with no server. Data is saved in your browser with `localStorage`, so it stays on one device.
 - `src/kitchen.js` holds the logic as plain functions, separate from the screens, so it can be tested without a browser.
 - You tap foods instead of typing amounts. It's faster when you're hungry, but the app can't tell if you have too little of something.
-- Spices are optional extras on each recipe. Tapping one there saves it, so nobody has to list a whole spice rack before cooking.
+- Every dinner lists exactly seven ingredients, plus salt and pepper. Flavor counts toward the seven, but missing a spice never hides a dinner.
+- Tapping a spice inside a recipe saves it, so nobody has to list a whole spice rack before cooking.
 - Set how many people you're cooking for once. Every amount, and the shopping list, scales to match.
 - The shopping list adds up every planned dish, so two dishes that share eggs ask for enough eggs.
-- Tonight's pick comes from the dinners you can already cook, and changes with the date. Each week's seven dishes share seven foods, and the ones that spoil first are used first. Sauces, oil, salt and pepper aren't counted.
+- Tonight's pick comes from the dinners you can already cook, and changes with the date. Each week's seven dishes share seven foods, and the ones that spoil first are used first. Sauces, spices and oil aren't counted in those weekly seven.
 - Calories are optional and approximate.

@@ -10,13 +10,13 @@ test('each week is 7 dishes made from exactly 7 foods, sauces aside', () => {
   }
 })
 
-test('every dish has known foods, at most 7, and a believable calorie count', () => {
+test('every dish has exactly 7 known ingredients and a believable calorie count', () => {
   assert.equal(new Set(dishes.map((d) => d.name)).size, dishes.length)
   for (const dish of dishes) {
-    const names = Object.keys(dish.items)
+    const names = [...Object.keys(dish.items), ...Object.keys(dish.flavor ?? {})]
     names.forEach((name) => assert.ok(pantry[name], `${dish.name}: ${name}`))
-    assert.ok(names.filter((n) => !isSauce(n)).length <= 7, dish.name)
-    assert.ok(dish.extras?.length && dish.extras.every((name) => pantry[name] && !(name in dish.items)), `${dish.name}: extras`)
+    assert.equal(new Set(names).size, 7, dish.name)
+    assert.equal(names.length, 7, dish.name)
     const kcal = kcalPerServing(dish)
     assert.ok(kcal > 300 && kcal < 900, `${dish.name}: ${kcal}`)
   }
@@ -33,4 +33,9 @@ test('the pick changes daily and goes back to the start of the list', () => {
 test('the weekly seven stays the same Monday to Sunday, then changes', () => {
   assert.equal(weekOn('2026-12-28'), weekOn('2027-01-03'))
   assert.notEqual(weekOn('2027-01-04'), weekOn('2027-01-03'))
+})
+
+test('every food you can tick is used in at least one dish', () => {
+  const used = new Set(dishes.flatMap((d) => Object.keys({ ...d.items, ...d.flavor })))
+  assert.deepEqual(Object.keys(pantry).filter((name) => !used.has(name)), [])
 })

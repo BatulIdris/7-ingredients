@@ -1,5 +1,6 @@
 // The kitchen logic, kept free of React so it can be tested on its own.
 // dish: { name, minutes, servings, items: { [food name]: amount }, steps }
+// flavor: more items that make up the 7 but are never needed, so they don't count as missing
 // have: the names of the foods you've ticked
 import { pantry } from './dishes.js'
 
@@ -9,10 +10,10 @@ export const closestFirst = (dishes, have) =>
   dishes.toSorted((a, b) => missing(a, have).length - missing(b, have).length)
 
 // Your own recipes have no amounts, so there is nothing to scale.
-export const scaled = (dish, people) => ({
-  ...dish,
-  items: Object.fromEntries(Object.entries(dish.items).map(([name, qty]) => [name, qty && (qty * people) / dish.servings])),
-})
+export function scaled(dish, people) {
+  const scale = (items = {}) => Object.fromEntries(Object.entries(items).map(([name, qty]) => [name, qty && (qty * people) / dish.servings]))
+  return { ...dish, items: scale(dish.items), flavor: scale(dish.flavor) }
+}
 
 // Whole eggs and onions, rounded up so you never buy too few. Teaspoons go to the nearest half, grams and ml to the nearest 5.
 export function amount(name, qty) {
@@ -34,7 +35,7 @@ export function shoppingList(planned, have) {
 // Your own recipes carry the calories you typed in, or null.
 export function kcalPerServing(dish) {
   if (dish.own) return dish.kcal
-  const total = Object.entries(dish.items).reduce((sum, [name, qty]) => {
+  const total = Object.entries({ ...dish.items, ...dish.flavor }).reduce((sum, [name, qty]) => {
     const [, kcal, per] = pantry[name]
     return sum + (kcal / per) * qty
   }, 0)
