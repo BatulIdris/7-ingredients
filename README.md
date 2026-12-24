@@ -9,10 +9,9 @@ You get home hungry, find a recipe, and realize you're missing the main ingredie
 ## Try it in a minute
 
 1. Press **Try an example** to fill the kitchen.
-2. **Cook now** shows dishes you have everything for. Tap one for the steps.
-3. **Need a few things** shows what's missing. Press **Add to shopping** on one.
-4. In **Shopping**, press **Got it** on each item, and that dish moves to Cook now.
-5. **Add this week's food** plans a week of dishes from the same seven foods.
+2. **Cook** shows only dinners you have everything for, with tonight's pick first. Tap one for the steps.
+3. **Shopping** shows dinners you're close to. Press **Add to shopping** on one, then **Got it** on each item, and it moves to Cook.
+4. **Add this week's food** plans a week of dinners from the same seven foods.
 
 ## Run it
 
@@ -28,5 +27,5 @@ npm test
 - `src/kitchen.js` holds the logic as plain functions, separate from the screens, so it can be tested without a browser.
 - You tap foods instead of typing amounts. It's faster when you're hungry, but the app can't tell if you have too little of something.
 - The shopping list adds up every planned dish, so two dishes that share eggs ask for enough eggs.
-- Tonight's dinner is picked from the date. Each week's seven dishes share seven foods, and the ones that spoil first are used first. Sauces, oil, salt and pepper aren't counted.
+- Tonight's pick comes from the dinners you can already cook, and changes with the date. Each week's seven dishes share seven foods, and the ones that spoil first are used first. Sauces, oil, salt and pepper aren't counted.
 - Calories are optional and approximate.

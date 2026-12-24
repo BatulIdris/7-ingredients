@@ -63,8 +63,6 @@ export const weeks = [
   ],
 ].map((week) => week.map((dish) => ({ ...dish, servings: 3 })))
 
-const daily = weeks.flat()
-
 // More to choose from, each using at most 7 ingredients.
 const ideas = [
   { name: 'Lemon garlic chicken with rice', minutes: 30,
@@ -111,10 +109,13 @@ const ideas = [
     steps: ['Cook the rice by its packet.', 'Brown the beef for 6 to 8 minutes, until no pink is left.', 'Add the sliced peppers and garlic for 4 minutes, then the soy sauce and honey.', 'Serve over the rice with sliced spring onions.'] },
 ].map((dish) => ({ ...dish, servings: 2 }))
 
-export const dishes = [...daily, ...ideas]
+export const dishes = [...weeks.flat(), ...ideas]
+
+const dayNumber = (date) => Date.parse(date) / 86_400_000
+
+// A different dish from the list each day, going back to the start after the last one.
+export const pickFor = (date, list) => list[dayNumber(date) % list.length]
 
 // Day 0 (1 January 1970) was a Thursday, so adding 3 makes each week start on Monday.
-// shortcut: repeats every 14 days, add more weeks for a longer run
-const spot = (date) => (Date.parse(date) / 86_400_000 + 3) % daily.length
-export const dishOn = (date) => daily[spot(date)]
-export const weekOn = (date) => weeks[Math.floor(spot(date) / 7)]
+// shortcut: repeats every 2 weeks, add more weeks for a longer run
+export const weekOn = (date) => weeks[Math.floor((dayNumber(date) + 3) / 7) % weeks.length]

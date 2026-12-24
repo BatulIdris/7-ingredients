@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { dishes, dishOn, isSauce, pantry, shelves, weekOn } from './dishes.js'
+import { dishes, isSauce, pantry, pickFor, shelves, weekOn } from './dishes.js'
 import { closestFirst, eatenOn, kcalPerServing, missing, shoppingList, today } from './kitchen.js'
 import { example, useKitchen } from './store.js'
 
@@ -34,50 +34,37 @@ export default function App() {
 
 function Cook({ state, patch, all, setTab }) {
   const { have } = state
-  const ranked = closestFirst(all, have)
-  const ready = ranked.filter((d) => missing(d, have).length === 0)
-  const rest = ranked.slice(ready.length)
-  const row = (dish) => <Dish key={dish.name} dish={dish} state={state} patch={patch} />
 
-  const empty = have.every(isSauce)
+  if (have.every(isSauce)) {
+    return (
+      <section className="tinted">
+        <h2>What's in your kitchen?</h2>
+        <p>Tap the foods you have and see what's for dinner.</p>
+        <div className="buttons">
+          <button className="primary" onClick={() => setTab('My kitchen')}>Tap what I have</button>
+          <button onClick={() => patch({ have: example.have })}>Try an example</button>
+        </div>
+      </section>
+    )
+  }
+
+  const ready = all.filter((d) => missing(d, have).length === 0)
+  const pick = ready.length ? pickFor(today(), ready) : closestFirst(all, have)[0]
 
   return (
-    <>
-      {empty && (
-        <section className="tinted">
-          <h2>What's in your kitchen?</h2>
-          <p>Tap the foods you have and see what's for dinner.</p>
-          <div className="buttons">
-            <button className="primary" onClick={() => setTab('My kitchen')}>Tap what I have</button>
-            <button onClick={() => patch({ have: example.have })}>Try an example</button>
-          </div>
-        </section>
-      )}
-      {!empty && (
-        <section>
-          <h2>Cook now</h2>
-          <p className="muted">{ready.length ? 'You have everything for these.' : 'Nothing yet. The dishes below are your closest.'}</p>
-          <ul>{ready.map(row)}</ul>
-        </section>
-      )}
-      <section className="tinted">
-        <h2>Tonight's dinner</h2>
-        <ul>{row(dishOn(today()))}</ul>
-      </section>
-      <section>
-        <h2>Need a few things</h2>
-        <ul>{rest.slice(0, 4).map(row)}</ul>
-        <details>
-          <summary>More ideas</summary>
-          <ul>{rest.slice(4).map(row)}</ul>
-        </details>
-      </section>
-      <AddRecipe state={state} patch={patch} all={all} />
-    </>
+    <section>
+      <h2>Cook now</h2>
+      <p className="muted">{ready.length ? 'You have everything for these.' : "Nothing yet, but you're close to this one."}</p>
+      <ul>
+        <Dish dish={pick} label={ready.length ? "Tonight's pick" : 'Closest'} state={state} patch={patch} />
+        {ready.filter((d) => d !== pick).map((d) => <Dish key={d.name} dish={d} state={state} patch={patch} />)}
+      </ul>
+      <button onClick={() => setTab('Shopping')}>Willing to shop? See more dinners</button>
+    </section>
   )
 }
 
-function Dish({ dish, state, patch }) {
+function Dish({ dish, label, state, patch }) {
   const { have, planned, recipes, goal, log } = state
   const need = missing(dish, have)
   const kcal = kcalPerServing(dish)
@@ -88,7 +75,8 @@ function Dish({ dish, state, patch }) {
       <details className="dish">
         <summary>
           {dish.name}
-          <small>{dish.minutes ? `${dish.minutes} minutes, serves ${dish.servings}` : `Serves ${dish.servings}`}</small>
+          {label && <span className="label">{label}</span>}
+          <small>{[dish.minutes && `${dish.minutes} minutes`, `serves ${dish.servings}`, kcal !== null && `about ${kcal} calories each`].filter(Boolean).join(', ')}</small>
           {need.length > 0 && <small>Missing: {need.join(', ')}</small>}
         </summary>
         <ul className="ingredients">
@@ -168,7 +156,7 @@ function AddRecipe({ state, patch, all }) {
   )
 }
 
-function MyKitchen({ state, patch }) {
+function MyKitchen({ state, patch, all }) {
   const { have, myFoods, recipes } = state
   const pick = (next) => patch({ have: next })
 
@@ -209,6 +197,7 @@ function MyKitchen({ state, patch }) {
           </div>
         )}
       </section>
+      <AddRecipe state={state} patch={patch} all={all} />
     </>
   )
 }
@@ -217,6 +206,8 @@ function Shopping({ state, patch, all }) {
   const { have, planned } = state
   const plan = all.filter((d) => planned.includes(d.name))
   const list = shoppingList(plan, have)
+  const close = closestFirst(all, have).filter((d) => missing(d, have).length > 0)
+  const row = (dish) => <Dish key={dish.name} dish={dish} state={state} patch={patch} />
   const week = weekOn(today())
   const seven = [...new Set(week.flatMap((d) => Object.keys(d.items)))].filter((name) => !isSauce(name))
 
@@ -230,7 +221,7 @@ function Shopping({ state, patch, all }) {
     <>
       <section>
         <h2>To buy</h2>
-        {list.length === 0 ? <p className="muted">Your list is empty. Add a dish from Cook, or get the whole week below.</p>
+        {list.length === 0 ? <p className="muted">Your list is empty. Add a dinner below.</p>
           : <p className="muted">For {plan.map((d) => d.name).join(', ')}</p>}
         <ul>
           {list.map(({ name, qty }) => (
@@ -241,6 +232,15 @@ function Shopping({ state, patch, all }) {
           ))}
         </ul>
         {plan.length > 0 && <button onClick={() => patch({ planned: [] })}>Clear list</button>}
+      </section>
+      <section>
+        <h2>Need a few things</h2>
+        <p className="muted">Fewest missing first.</p>
+        <ul>{close.slice(0, 3).map(row)}</ul>
+        <details>
+          <summary>More dinners</summary>
+          <ul>{close.slice(3).map(row)}</ul>
+        </details>
       </section>
       <section className="tinted">
         <h2>Seven foods, a week of dinners</h2>

@@ -29,7 +29,9 @@ section { display: grid; gap: .75rem; min-width: 0; padding: 1.1rem; border-radi
 .tinted small { color: var(--ink); }
 .tinted ul { width: 100%; }
 .muted, small { color: var(--soft); }
-small { display: block; font-size: .875rem; }
+small { display: block; }
+summary small::first-letter { text-transform: uppercase; }
+small { font-size: .875rem; }
 [role='status']:empty { display: none; }
 
 ul { list-style: none; }
@@ -48,6 +50,7 @@ fieldset { width: 100%; margin: 0; padding: 0; border: 0; }
 legend { margin-bottom: .4rem; font-size: .875rem; }
 
 /* dishes */
+.label { display: block; width: fit-content; margin: .2rem 0; padding: .1rem .6rem; border-radius: 6px; background: var(--blush); font-size: .875rem; }
 .dish { flex: 1 1 14rem; min-width: 0; }
 .dish > :not(summary) { margin-top: .7rem; }
 .dish > summary { font-weight: 500; }

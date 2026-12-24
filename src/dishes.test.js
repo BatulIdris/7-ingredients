@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { dishes, dishOn, isSauce, pantry, weekOn, weeks } from './dishes.js'
+import { dishes, isSauce, pantry, pickFor, weekOn, weeks } from './dishes.js'
 import { kcalPerServing } from './kitchen.js'
 
 test('each week is 7 dishes made from exactly 7 foods, sauces aside', () => {
@@ -21,8 +21,13 @@ test('every dish has known foods, at most 7, and a believable calorie count', ()
   }
 })
 
-test('Monday to Sunday cooks through one week in order, across a new year', () => {
-  const days = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2026, 11, 28 + i)).toISOString().slice(0, 10))
-  assert.deepEqual(days.map(dishOn), weekOn(days[0]))
-  assert.notEqual(weekOn('2027-01-04'), weekOn(days[0]))
+test('the pick changes daily and goes back to the start of the list', () => {
+  const picks = ['2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'].map((d) => pickFor(d, ['a', 'b', 'c']))
+  assert.equal(new Set(picks.slice(0, 3)).size, 3)
+  assert.equal(picks[3], picks[0])
+})
+
+test('the weekly seven stays the same Monday to Sunday, then changes', () => {
+  assert.equal(weekOn('2026-12-28'), weekOn('2027-01-03'))
+  assert.notEqual(weekOn('2027-01-04'), weekOn('2027-01-03'))
 })
