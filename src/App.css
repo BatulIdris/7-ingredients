@@ -54,6 +54,9 @@ legend { margin-bottom: .4rem; font-size: .875rem; }
 .people { display: flex; align-items: center; gap: .8rem; font-weight: 500; }
 .people button { width: 44px; padding: 0; font-size: 1.3rem; }
 
+.week > li { justify-content: flex-start; padding: .4rem 0; border: 0; }
+.week strong { width: 2.6rem; }
+
 /* dishes */
 .label { display: block; width: fit-content; margin: .2rem 0; padding: .1rem .6rem; border-radius: 6px; background: var(--blush); font-size: .875rem; }
 .dish { flex: 1 1 14rem; min-width: 0; }

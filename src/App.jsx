@@ -4,6 +4,7 @@ import { amount, closestFirst, eatenOn, kcalPerServing, missing, scaled, shoppin
 import { example, useKitchen } from './store.js'
 
 const toggle = (list, item) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item])
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const TABS = { Cook, 'My kitchen': MyKitchen, Shopping, Calories }
 
 export default function App() {
@@ -252,6 +253,13 @@ function Shopping({ state, patch, all, setHave }) {
         </ul>
         {plan.length > 0 && <button onClick={() => patch({ planned: [] })}>Clear list</button>}
       </section>
+      <section className="tinted">
+        <h2>Seven foods, a week of dinners</h2>
+        <p>A different dinner every day from the same seven foods, so less goes bad.</p>
+        <p><strong>Buy:</strong> {seven.join(', ')}</p>
+        <ul className="week">{week.map((d, i) => <li key={d.name}><strong>{DAYS[i]}</strong> {d.name}</li>)}</ul>
+        <button className="primary" onClick={() => patch({ planned: [...new Set([...planned, ...week.filter((d) => missing(d, have).length > 0).map((d) => d.name)])] })}>Add this week's food</button>
+      </section>
       <section>
         <h2>Need a few things</h2>
         <p className="muted">Fewest missing first.</p>
@@ -260,11 +268,6 @@ function Shopping({ state, patch, all, setHave }) {
           <summary>More dinners</summary>
           <ul>{close.slice(3).map(row)}</ul>
         </details>
-      </section>
-      <section className="tinted">
-        <h2>Seven foods, a week of dinners</h2>
-        <p>This week's seven: {seven.join(', ')}.</p>
-        <button className="primary" onClick={() => patch({ planned: [...new Set([...planned, ...week.filter((d) => missing(d, have).length > 0).map((d) => d.name)])] })}>Add this week's food</button>
       </section>
     </>
   )
