@@ -1,357 +1,300 @@
 import { useState } from 'react'
-import { eatenOn, kcalPerServing, round, takeIngredients, toBuy, today } from './kitchen.js'
-import { closestDishes, dishOn, toRecipe } from './dishes.js'
+import { dishes, dishOn, isSauce, pantry, shelves, weekOn } from './dishes.js'
+import { closestFirst, eatenOn, kcalPerServing, missing, shoppingList, today } from './kitchen.js'
 import { example, useKitchen } from './store.js'
 
-const id = () => crypto.randomUUID()
-const amount = (qty, unit) => (unit === 'each' ? `${qty}` : `${qty} ${unit}`)
-const TABS = ['Today', 'Recipes', 'Kitchen', 'Shopping']
+const amount = (name, qty) => {
+  if (!qty) return ''
+  const unit = pantry[name]?.[0]
+  return unit === 'each' ? `${qty}` : `${qty} ${unit}`
+}
+const toggle = (list, item) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item])
+const TABS = { Cook, 'My kitchen': MyKitchen, Shopping, Calories }
 
 export default function App() {
   const [state, setState] = useKitchen()
-  const [tab, setTab] = useState('Today')
+  const [tab, setTab] = useState('Cook')
   const patch = (changes) => setState((s) => ({ ...s, ...changes }))
-  const Screen = { Today, Recipes, Kitchen, Shopping }[tab]
+  const open = (t) => {
+    setTab(t)
+    scrollTo(0, 0)
+  }
+  const Screen = TABS[tab]
+  const link = (t) => <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => open(t)}>{t}</button>
 
   return (
     <>
       <header><h1>7 Ingredients</h1></header>
-      <nav aria-label="Main">
-        {TABS.map((t) => (
-          <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}>{t}</button>
-        ))}
-      </nav>
-      <main>
-        {state.foods.length === 0 && state.recipes.length === 0 && state.log.length === 0 && (
-          <section className="welcome">
-            <h2>Your kitchen is empty</h2>
-            <p>Add the food you have in Kitchen, or look around with an example first.</p>
-            <button className="primary" onClick={() => setState(example)}>Load the example kitchen</button>
-          </section>
-        )}
-        <Screen state={state} patch={patch} />
-      </main>
+      <nav aria-label="Main">{['Cook', 'My kitchen', 'Shopping'].map(link)}</nav>
+      <main><Screen state={state} patch={patch} all={[...state.recipes, ...dishes]} setTab={open} /></main>
+      <footer>{link('Calories')}</footer>
     </>
   )
 }
 
-function Today({ state, patch }) {
-  const { goal, log, foods, recipes } = state
+function Cook({ state, patch, all, setTab }) {
+  const { have } = state
+  const ranked = closestFirst(all, have)
+  const ready = ranked.filter((d) => missing(d, have).length === 0)
+  const rest = ranked.slice(ready.length)
+  const row = (dish) => <Dish key={dish.name} dish={dish} state={state} patch={patch} />
+
+  const empty = have.every(isSauce)
+
+  return (
+    <>
+      {empty && (
+        <section className="tinted">
+          <h2>What's in your kitchen?</h2>
+          <p>Tap the foods you have and see what's for dinner.</p>
+          <div className="buttons">
+            <button className="primary" onClick={() => setTab('My kitchen')}>Tap what I have</button>
+            <button onClick={() => patch({ have: example.have })}>Try an example</button>
+          </div>
+        </section>
+      )}
+      {!empty && (
+        <section>
+          <h2>Cook now</h2>
+          <p className="muted">{ready.length ? 'You have everything for these.' : 'Nothing yet. The dishes below are your closest.'}</p>
+          <ul>{ready.map(row)}</ul>
+        </section>
+      )}
+      <section className="tinted">
+        <h2>Tonight's dinner</h2>
+        <ul>{row(dishOn(today()))}</ul>
+      </section>
+      <section>
+        <h2>Need a few things</h2>
+        <ul>{rest.slice(0, 4).map(row)}</ul>
+        <details>
+          <summary>More ideas</summary>
+          <ul>{rest.slice(4).map(row)}</ul>
+        </details>
+      </section>
+      <AddRecipe state={state} patch={patch} all={all} />
+    </>
+  )
+}
+
+function Dish({ dish, state, patch }) {
+  const { have, planned, recipes, goal, log } = state
+  const need = missing(dish, have)
+  const kcal = kcalPerServing(dish)
+  const isPlanned = planned.includes(dish.name)
+
+  return (
+    <li>
+      <details className="dish">
+        <summary>
+          {dish.name}
+          <small>{dish.minutes ? `${dish.minutes} minutes, serves ${dish.servings}` : `Serves ${dish.servings}`}</small>
+          {need.length > 0 && <small>Missing: {need.join(', ')}</small>}
+        </summary>
+        <ul className="ingredients">
+          {Object.entries(dish.items).map(([name, qty]) => <li key={name}>{name}<small>{amount(name, qty)}</small></li>)}
+        </ul>
+        <ol>{dish.steps.map((s) => <li key={s}>{s}</li>)}</ol>
+        <p className="muted">Salt and pepper are up to you. Put leftovers in the fridge within 2 hours and reheat until steaming. Eat leftover rice within a day.</p>
+        <div className="buttons">
+          {goal > 0 && kcal !== null && (
+            <button onClick={() => patch({ log: [...log, { id: crypto.randomUUID(), date: today(), name: dish.name, kcal }] })}>Log {kcal} calories</button>
+          )}
+          {dish.own && (
+            <button onClick={() => confirm(`Remove ${dish.name}?`) && patch({ recipes: recipes.filter((r) => r !== dish), planned: planned.filter((p) => p !== dish.name) })}>Remove recipe</button>
+          )}
+        </div>
+      </details>
+      {need.length > 0 && (
+        <button aria-pressed={isPlanned} onClick={() => patch({ planned: toggle(planned, dish.name) })}>
+          {isPlanned ? 'On your list' : 'Add to shopping'}
+        </button>
+      )}
+    </li>
+  )
+}
+
+function Chips({ names, picked, onPick }) {
+  return (
+    <div className="buttons">
+      {names.map((name) => <button key={name} type="button" className="chip" aria-pressed={picked.includes(name)} onClick={() => onPick(toggle(picked, name))}>{name}</button>)}
+    </div>
+  )
+}
+
+function AddRecipe({ state, patch, all }) {
+  const [picked, setPicked] = useState([])
+  const [message, setMessage] = useState('')
+
+  function save(e) {
+    e.preventDefault()
+    const f = new FormData(e.target)
+    const name = f.get('name').trim()
+    if (all.some((d) => d.name.toLowerCase() === name.toLowerCase())) return setMessage('There is already a dish with that name.')
+    if (picked.length === 0) return setMessage('Tap at least one ingredient.')
+    patch({
+      recipes: [...state.recipes, {
+        name, own: true, servings: Number(f.get('servings')),
+        minutes: Number(f.get('minutes')) || null,
+        kcal: f.get('kcal') === '' ? null : Number(f.get('kcal')),
+        items: Object.fromEntries(picked.map((p) => [p, null])),
+        steps: [...new Set(f.get('steps').split('\n').map((s) => s.trim()).filter(Boolean))],
+      }],
+    })
+    setPicked([])
+    setMessage(`Saved ${name}.`)
+    e.target.reset()
+  }
+
+  return (
+    <section>
+      <details>
+        <summary>Add your own recipe</summary>
+        <form onSubmit={save}>
+          <label className="wide">Name <input name="name" required pattern=".*\S.*" /></label>
+          <fieldset>
+            <legend>Tap its ingredients</legend>
+            <Chips names={[...Object.keys(pantry), ...state.myFoods]} picked={picked} onPick={setPicked} />
+          </fieldset>
+          <label className="wide">Steps, one per line <textarea name="steps" rows="4" /></label>
+          <label>Serves <input name="servings" type="number" min="1" step="1" defaultValue="2" required /></label>
+          <label>Minutes (optional) <input name="minutes" type="number" min="1" step="1" /></label>
+          <label>Calories a serving (optional) <input name="kcal" type="number" min="0" step="1" /></label>
+          <button className="primary">Save recipe</button>
+        </form>
+      </details>
+      <p role="status">{message}</p>
+    </section>
+  )
+}
+
+function MyKitchen({ state, patch }) {
+  const { have, myFoods, recipes } = state
+  const pick = (next) => patch({ have: next })
+
+  function add(e) {
+    e.preventDefault()
+    const typed = new FormData(e.target).get('name').trim()
+    const known = [...Object.keys(pantry), ...myFoods].find((n) => n.toLowerCase() === typed.toLowerCase())
+    const name = known ?? typed
+    patch({ myFoods: known ? myFoods : [...myFoods, name], have: [...new Set([...have, name])] })
+    e.target.reset()
+  }
+
+  const unused = myFoods.filter((name) => !recipes.some((r) => name in r.items))
+
+  return (
+    <>
+      <section>
+        <h2>Tap what you have</h2>
+        <p className="muted">Tap again when you run out.</p>
+        {Object.entries(shelves).map(([shelf, foods]) => (
+          <div key={shelf} role="group" aria-label={shelf}>
+            <h3>{shelf}</h3>
+            <Chips names={Object.keys(foods)} picked={have} onPick={pick} />
+          </div>
+        ))}
+        {myFoods.length > 0 && <div role="group" aria-label="Added by you"><h3>Added by you</h3><Chips names={myFoods} picked={have} onPick={pick} /></div>}
+      </section>
+      <section>
+        <h2>Something else?</h2>
+        <p className="muted">Foods you add here can be used in your own recipes.</p>
+        <form onSubmit={add}>
+          <label className="wide">Food <input name="name" required pattern=".*\S.*" /></label>
+          <button className="primary">Add food</button>
+        </form>
+        {unused.length > 0 && (
+          <div className="buttons">
+            {unused.map((name) => <button key={name} onClick={() => patch({ myFoods: myFoods.filter((n) => n !== name), have: have.filter((n) => n !== name) })}>Remove {name}</button>)}
+          </div>
+        )}
+      </section>
+    </>
+  )
+}
+
+function Shopping({ state, patch, all }) {
+  const { have, planned } = state
+  const plan = all.filter((d) => planned.includes(d.name))
+  const list = shoppingList(plan, have)
+  const week = weekOn(today())
+  const seven = [...new Set(week.flatMap((d) => Object.keys(d.items)))].filter((name) => !isSauce(name))
+
+  // A dish leaves the plan once nothing is missing, so running out later doesn't refill the list.
+  function bought(name) {
+    const next = [...have, name]
+    patch({ have: next, planned: plan.filter((d) => missing(d, next).length > 0).map((d) => d.name) })
+  }
+
+  return (
+    <>
+      <section>
+        <h2>To buy</h2>
+        {list.length === 0 ? <p className="muted">Your list is empty. Add a dish from Cook, or get the whole week below.</p>
+          : <p className="muted">For {plan.map((d) => d.name).join(', ')}</p>}
+        <ul>
+          {list.map(({ name, qty }) => (
+            <li key={name}>
+              <span>{name}<small>{amount(name, qty)}</small></span>
+              <button aria-label={`Got ${name}`} onClick={() => bought(name)}>Got it</button>
+            </li>
+          ))}
+        </ul>
+        {plan.length > 0 && <button onClick={() => patch({ planned: [] })}>Clear list</button>}
+      </section>
+      <section className="tinted">
+        <h2>Seven foods, a week of dinners</h2>
+        <p>This week's seven: {seven.join(', ')}.</p>
+        <button className="primary" onClick={() => patch({ planned: [...new Set([...planned, ...week.filter((d) => missing(d, have).length > 0).map((d) => d.name)])] })}>Add this week's food</button>
+      </section>
+    </>
+  )
+}
+
+function Calories({ state, patch }) {
+  const { goal, log } = state
   const date = today()
   const eaten = eatenOn(log, date)
   const left = goal - eaten
-  const ready = recipes.filter((r) => toBuy([r], foods).length === 0)
-  const add = (name, kcal) => patch({ log: [...log, { id: id(), date, name, kcal }] })
 
-  function quickAdd(e) {
+  function add(e) {
     e.preventDefault()
     const f = new FormData(e.target)
-    add(f.get('name').trim(), Number(f.get('kcal')))
+    patch({ log: [...log, { id: crypto.randomUUID(), date, name: f.get('name').trim(), kcal: Number(f.get('kcal')) }] })
     e.target.reset()
   }
 
   return (
     <>
-      <DishOfTheDay dish={dishOn(date)} state={state} patch={patch} />
-
       <section className="cup-card">
         <div className="cup" aria-hidden="true">
           <div style={{ height: `${goal ? Math.min(100, (eaten / goal) * 100) : 0}%` }} />
         </div>
         <div>
           <h2><strong>{eaten}</strong> calories today</h2>
-          {goal > 0 && <p>{left >= 0 ? `${left} left of your ${goal} goal` : `${-left} over your ${goal} goal`}</p>}
+          <p>{goal === 0 ? 'Optional. Set a goal to log dishes from Cook.' : left >= 0 ? `${left} left of your ${goal} goal` : `${-left} over your ${goal} goal`}</p>
           <label>Daily goal
             <input type="number" min="0" step="1" value={goal || ''} placeholder="None"
               onChange={(e) => patch({ goal: Math.max(0, Math.round(Number(e.target.value))) })} />
           </label>
         </div>
       </section>
-
-      <WhatCanIMake state={state} patch={patch} />
-
-      <section>
-        <h2>Your recipes, ready to cook</h2>
-        {ready.length === 0 && <p className="muted">Nothing yet. Recipes show up here when you have every ingredient.</p>}
-        <ul>
-          {ready.map((r) => {
-            const kcal = kcalPerServing(r, foods)
-            return (
-              <li key={r.id}>
-                <span>{r.name}<small>{kcal} calories a serving</small></span>
-                <button onClick={() => add(r.name, kcal)}>Log a serving</button>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
-
       <section>
         <h2>Eaten today</h2>
         <ul>
           {log.filter((e) => e.date === date).map((e) => (
             <li key={e.id}>
               <span>{e.name}<small>{e.kcal} calories</small></span>
-              <button aria-label={`Remove ${e.name}`} onClick={() => patch({ log: log.filter((x) => x.id !== e.id) })}>Remove</button>
+              <button aria-label={`Remove ${e.name}`} onClick={() => patch({ log: log.filter((x) => x !== e) })}>Remove</button>
             </li>
           ))}
         </ul>
-        <form onSubmit={quickAdd}>
-          <label className="wide">Something else <input name="name" required pattern=".*\S.*" /></label>
+        <form onSubmit={add}>
+          <label className="wide">Food <input name="name" required pattern=".*\S.*" /></label>
           <label>Calories <input name="kcal" type="number" min="0" step="1" required /></label>
           <button className="primary">Log it</button>
         </form>
       </section>
     </>
-  )
-}
-
-function PlanDish({ dish, state, patch, className, children }) {
-  const { foods, recipes, planned } = state
-  const saved = recipes.find((r) => r.name === dish.name)
-  const isPlanned = saved && planned.includes(saved.id)
-
-  function plan() {
-    if (saved) patch({ planned: [...planned, saved.id] })
-    else {
-      const { recipe, foods: withDish } = toRecipe(dish, foods, id)
-      patch({ foods: withDish, recipes: [...recipes, recipe], planned: [...planned, recipe.id] })
-    }
-  }
-
-  return (
-    <button className={className} disabled={isPlanned} onClick={plan}>
-      {isPlanned ? 'Planned' : children}
-    </button>
-  )
-}
-
-function WhatCanIMake({ state, patch }) {
-  const ranked = closestDishes(state.foods, id)
-  const row = ({ dish, missing }) => (
-    <li key={dish.name}>
-      <span>{dish.name}
-        <small>{dish.minutes} minutes</small>
-        <small>{missing.length ? `To buy: ${missing.map((m) => m.food.name).join(', ')}` : 'You have everything'}</small>
-      </span>
-      <PlanDish dish={dish} state={state} patch={patch}>Plan it</PlanDish>
-    </li>
-  )
-
-  return (
-    <section>
-      <h2>What can I make?</h2>
-      <p className="muted">
-        {state.foods.some((f) => f.have > 0) ? 'Closest to what you have comes first. Plan one and the rest goes on your shopping list.'
-          : "Add what's in your Kitchen and the closest dishes move to the top."}
-      </p>
-      <ul>{ranked.slice(0, 3).map(row)}</ul>
-      <details>
-        <summary>See all {ranked.length} dishes</summary>
-        <ul>{ranked.slice(3).map(row)}</ul>
-      </details>
-    </section>
-  )
-}
-
-function DishOfTheDay({ dish, state, patch }) {
-  const { recipe, foods: withDish } = toRecipe(dish, state.foods, id)
-
-  return (
-    <section className="dish">
-      <h2>Dish of the day: {dish.name}</h2>
-      <p>{dish.minutes} minutes, serves 2, about {kcalPerServing(recipe, withDish)} calories a serving</p>
-      <ul className="ingredients">
-        {recipe.items.map((i) => {
-          const food = withDish.find((f) => f.id === i.foodId)
-          return <li key={food.name}>{food.name}<small>{amount(i.qty, food.unit)}</small></li>
-        })}
-      </ul>
-      <Steps steps={dish.steps} />
-      <PlanDish className="primary" dish={dish} state={state} patch={patch}>Plan it and add to shopping</PlanDish>
-    </section>
-  )
-}
-
-const Steps = ({ steps }) => (
-  <details>
-    <summary>How to make it</summary>
-    <ol>{steps.map((s) => <li key={s}>{s}</li>)}</ol>
-  </details>
-)
-
-function Recipes({ state, patch }) {
-  const { foods, recipes, planned, log } = state
-  const [items, setItems] = useState([])
-  const [message, setMessage] = useState('')
-
-  function addItem(e) {
-    e.preventDefault()
-    const f = new FormData(e.target)
-    const item = { foodId: f.get('food'), qty: Number(f.get('qty')) }
-    setItems([...items.filter((i) => i.foodId !== item.foodId), item])
-    e.target.reset()
-  }
-
-  function save(e) {
-    e.preventDefault()
-    const f = new FormData(e.target)
-    patch({ recipes: [...recipes, { id: id(), name: f.get('name').trim(), servings: Number(f.get('servings')), items }] })
-    setItems([])
-    e.target.reset()
-  }
-
-  function cook(r) {
-    patch({ foods: takeIngredients(r, foods), planned: planned.filter((p) => p !== r.id) })
-    setMessage(`Cooked ${r.name}. Its ingredients are off your shelf.`)
-  }
-
-  function logServing(r) {
-    patch({ log: [...log, { id: id(), date: today(), name: r.name, kcal: kcalPerServing(r, foods) }] })
-    setMessage(`Logged a serving of ${r.name}.`)
-  }
-
-  const food = (foodId) => foods.find((f) => f.id === foodId)
-
-  return (
-    <>
-      <section>
-        <h2>Your recipes</h2>
-        <p role="status" className="muted">{message}</p>
-        {recipes.length === 0 && <p className="muted">No recipes yet. Add your first one below.</p>}
-        <ul>
-          {recipes.map((r) => {
-            const missing = toBuy([r], foods)
-            const isPlanned = planned.includes(r.id)
-            return (
-              <li key={r.id}>
-                <span>{r.name}
-                  <small>{kcalPerServing(r, foods)} calories a serving, serves {r.servings}</small>
-                  <small>{missing.length ? `Missing: ${missing.map((m) => m.food.name).join(', ')}` : 'You have everything'}</small>
-                  {r.steps && <Steps steps={r.steps} />}
-                </span>
-                <span className="actions">
-                  <button disabled={missing.length > 0} onClick={() => cook(r)}>Cook it</button>
-                  <button onClick={() => logServing(r)}>Log a serving</button>
-                  <button aria-pressed={isPlanned} onClick={() => patch({ planned: isPlanned ? planned.filter((p) => p !== r.id) : [...planned, r.id] })}>
-                    {isPlanned ? 'Planned' : 'Plan it'}
-                  </button>
-                  <button aria-label={`Remove ${r.name}`} onClick={() => confirm(`Remove ${r.name}?`) && patch({ recipes: recipes.filter((x) => x.id !== r.id), planned: planned.filter((p) => p !== r.id) })}>Remove</button>
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
-
-      <section>
-        <h2>Add a recipe</h2>
-        {foods.length === 0 ? <p className="muted">Add its ingredients in Kitchen first. Foods you don't have yet can be set to 0.</p> : (
-          <>
-            <form onSubmit={addItem}>
-              <label className="wide">Ingredient
-                <select name="food">{foods.map((f) => <option key={f.id} value={f.id}>{f.name} ({f.unit})</option>)}</select>
-              </label>
-              <label>Amount <input name="qty" type="number" min="0.01" step="any" required /></label>
-              <button>Add ingredient</button>
-            </form>
-            <ul>
-              {items.map((i) => (
-                <li key={i.foodId}>
-                  <span>{food(i.foodId).name}<small>{amount(i.qty, food(i.foodId).unit)}</small></span>
-                  <button aria-label={`Remove ${food(i.foodId).name}`} onClick={() => setItems(items.filter((x) => x !== i))}>Remove</button>
-                </li>
-              ))}
-            </ul>
-            <form onSubmit={save}>
-              <label className="wide">Recipe name <input name="name" required pattern=".*\S.*" /></label>
-              <label>Serves <input name="servings" type="number" min="1" step="1" defaultValue="2" required /></label>
-              <button className="primary" disabled={items.length === 0}>Save recipe</button>
-            </form>
-          </>
-        )}
-      </section>
-    </>
-  )
-}
-
-function Kitchen({ state, patch }) {
-  const { foods, recipes } = state
-
-  function addFood(e) {
-    e.preventDefault()
-    const f = new FormData(e.target)
-    const n = (key) => Number(f.get(key))
-    patch({ foods: [...foods, { id: id(), name: f.get('name').trim(), unit: f.get('unit'), kcal: n('kcal'), per: n('per'), have: n('have') }] })
-    e.target.reset()
-  }
-
-  return (
-    <>
-      <section>
-        <h2>On your shelf</h2>
-        {foods.length === 0 && <p className="muted">Nothing here yet.</p>}
-        <ul>
-          {foods.map((f) => {
-            const used = recipes.some((r) => r.items.some((i) => i.foodId === f.id))
-            return (
-              <li key={f.id}>
-                <span>{f.name}<small>{f.kcal} calories per {f.unit === 'each' && f.per === 1 ? 'piece' : amount(f.per, f.unit)}{used && ', used in a recipe'}</small></span>
-                <span className="actions">
-                  <label className="have">
-                    <input aria-label={`Amount of ${f.name}`} type="number" min="0" step="any" value={f.have}
-                      onChange={(e) => patch({ foods: foods.map((x) => (x.id === f.id ? { ...x, have: Math.max(0, Number(e.target.value)) } : x)) })} />
-                    {f.unit}
-                  </label>
-                  {!used && <button aria-label={`Remove ${f.name}`} onClick={() => patch({ foods: foods.filter((x) => x.id !== f.id) })}>Remove</button>}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
-
-      <section>
-        <h2>Add a food</h2>
-        <p className="muted">Copy the calories from the packet, like 365 per 100 g.</p>
-        <form onSubmit={addFood}>
-          <label className="wide">Food <input name="name" required pattern=".*\S.*" /></label>
-          <label>Measured in
-            <select name="unit"><option>g</option><option>ml</option><option>each</option></select>
-          </label>
-          <label>Calories <input name="kcal" type="number" min="0" step="any" required /></label>
-          <label>Per amount <input name="per" type="number" min="0.01" step="any" required /></label>
-          <label>You have <input name="have" type="number" min="0" step="any" defaultValue="0" required /></label>
-          <button className="primary">Add food</button>
-        </form>
-      </section>
-    </>
-  )
-}
-
-function Shopping({ state, patch }) {
-  const { foods, recipes, planned } = state
-  const plan = recipes.filter((r) => planned.includes(r.id))
-  const list = toBuy(plan, foods)
-  const bought = ({ food, qty }) =>
-    patch({ foods: foods.map((f) => (f.id === food.id ? { ...f, have: round(f.have + qty) } : f)) })
-
-  return (
-    <section>
-      <h2>To buy</h2>
-      <p className="muted">
-        {plan.length === 0 ? 'Press "Plan it" on a recipe and what you need appears here.'
-          : list.length === 0 ? `You have everything for ${plan.map((r) => r.name).join(', ')}.`
-          : `For ${plan.map((r) => r.name).join(', ')}`}
-      </p>
-      <ul>
-        {list.map((item) => (
-          <li key={item.food.id}>
-            <span>{item.food.name}<small>{amount(item.qty, item.food.unit)}</small></span>
-            <button aria-label={`Got ${item.food.name}`} onClick={() => bought(item)}>Got it</button>
-          </li>
-        ))}
-      </ul>
-    </section>
   )
 }

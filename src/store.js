@@ -1,34 +1,43 @@
 import { useEffect, useState } from 'react'
+import { pantry } from './dishes.js'
 
-const KEY = '7-ingredients'
-export const empty = { goal: 0, foods: [], recipes: [], planned: [], log: [] }
+const KEY = '7-ingredients-2'
+const FIRST_VERSION = '7-ingredients'
+const empty = { have: ['Cooking oil'], myFoods: [], recipes: [], planned: [], goal: 0, log: [] }
 
-// Calories are approximate; every food can be replaced with the numbers on your own packet.
 export const example = {
-  goal: 2000,
-  foods: [
-    { id: 'egg', name: 'Eggs', unit: 'each', kcal: 72, per: 1, have: 6 },
-    { id: 'rice', name: 'Rice, dry', unit: 'g', kcal: 365, per: 100, have: 500 },
-    { id: 'spinach', name: 'Spinach', unit: 'g', kcal: 23, per: 100, have: 120 },
-    { id: 'tortilla', name: 'Tortillas', unit: 'each', kcal: 140, per: 1, have: 2 },
-    { id: 'beans', name: 'Black beans', unit: 'g', kcal: 91, per: 100, have: 0 },
-    { id: 'corn', name: 'Sweetcorn', unit: 'g', kcal: 86, per: 100, have: 150 },
-  ],
-  recipes: [
-    { id: 'r1', name: 'Egg fried rice', servings: 2, items: [{ foodId: 'egg', qty: 3 }, { foodId: 'rice', qty: 150 }, { foodId: 'spinach', qty: 60 }] },
-    { id: 'r2', name: 'Bean and corn tacos', servings: 2, items: [{ foodId: 'tortilla', qty: 4 }, { foodId: 'beans', qty: 240 }, { foodId: 'corn', qty: 100 }] },
-  ],
-  planned: ['r2'],
-  log: [],
+  ...empty,
+  have: ['Cooking oil', 'Soy sauce', 'Eggs', 'Rice', 'Tortillas', 'Bell peppers', 'Spinach'],
+}
+
+// The first version stored amounts and calories for each food. Its data is left in place, only read.
+export function fromFirstVersion({ foods = [], recipes = [], goal = 0, log = [] }) {
+  const renamed = { 'Olive oil': 'Cooking oil', 'Tuna, canned': 'Canned tuna' }
+  const rename = (name) => renamed[name] ?? name.replace(/, (dry|firm)$/, '')
+  const food = (id) => foods.find((f) => f.id === id)
+  const own = recipes.filter((r) => !r.steps && r.id !== 'r1' && r.id !== 'r2')
+  return {
+    ...empty,
+    goal,
+    log,
+    have: [...new Set([...empty.have, ...foods.filter((f) => f.have > 0).map((f) => rename(f.name))])],
+    myFoods: [...new Set(foods.map((f) => rename(f.name)).filter((name) => !(name in pantry)))],
+    recipes: own.map((r) => ({
+      name: r.name, own: true, minutes: null, servings: r.servings, steps: [],
+      items: Object.fromEntries(r.items.map((i) => [rename(food(i.foodId).name), null])),
+      kcal: Math.round(r.items.reduce((sum, i) => sum + (food(i.foodId).kcal / food(i.foodId).per) * i.qty, 0) / r.servings),
+    })),
+  }
 }
 
 function load() {
   const saved = localStorage.getItem(KEY)
-  if (!saved) return empty
+  const first = localStorage.getItem(FIRST_VERSION)
   try {
-    return { ...empty, ...JSON.parse(saved) }
+    if (saved) return { ...empty, ...JSON.parse(saved) }
+    return first ? fromFirstVersion(JSON.parse(first)) : empty
   } catch {
-    localStorage.setItem(`${KEY}-unreadable`, saved) // keep a copy before the next save replaces it
+    if (saved) localStorage.setItem(`${KEY}-unreadable`, saved) // keep a copy before the next save replaces it
     return empty
   }
 }

@@ -1,17 +1,18 @@
 # 7 Ingredients
 
-Every day, one new dish, only seven ingredients.
+Dinner from what you already have. Tap what's in your kitchen and see what you can cook tonight.
 
 **[Open the app](https://batulidris.github.io/7-ingredients/)**
 
-Most calorie apps tell you what you ate. 7 Ingredients starts earlier: what can I cook with what I have, what do I need to buy, and how does it fit my goal?
+You get home hungry, find a recipe, and realize you're missing the main ingredient. 7 Ingredients starts from what you already have. It's made for tired students who still want a dinner that tastes good, with a short shopping list and less wasted food.
 
 ## Try it in a minute
 
-1. Press **Load the example kitchen**.
-2. **Today** opens with a seven-ingredient dish of the day, and shows a recipe you already have everything for. Log a serving and the cup fills towards the goal.
-3. **Shopping** lists only what the planned tacos are missing. Press **Got it** on each item.
-4. **Recipes** now lets you cook the tacos, which takes the ingredients off the shelf.
+1. Press **Try an example** to fill the kitchen.
+2. **Cook now** shows dishes you have everything for. Tap one for the steps.
+3. **Need a few things** shows what's missing. Press **Add to shopping** on one.
+4. In **Shopping**, press **Got it** on each item, and that dish moves to Cook now.
+5. **Add this week's food** plans a week of dishes from the same seven foods.
 
 ## Run it
 
@@ -24,8 +25,8 @@ npm test
 ## How it works
 
 - React and Vite, with no server. Data is saved in your browser with `localStorage`, so it stays on one device.
-- `src/kitchen.js` holds the calculations as plain functions, separate from the screens, so they can be tested without a browser.
-- The shopping list adds up every planned recipe before subtracting what you have, so two recipes can't both count the same eggs.
-- The dish of the day comes from a list of 14 seven-ingredient dishes in `src/dishes.js`, picked by date, so everyone sees the same dish and nothing needs a server.
-- **What can I make?** ranks every dish by how few ingredients you'd still need to buy, reusing the shopping list calculation.
-- Example calories are approximate. Use the numbers on your own packets.
+- `src/kitchen.js` holds the logic as plain functions, separate from the screens, so it can be tested without a browser.
+- You tap foods instead of typing amounts. It's faster when you're hungry, but the app can't tell if you have too little of something.
+- The shopping list adds up every planned dish, so two dishes that share eggs ask for enough eggs.
+- Tonight's dinner is picked from the date. Each week's seven dishes share seven foods, and the ones that spoil first are used first. Sauces, oil, salt and pepper aren't counted.
+- Calories are optional and approximate.

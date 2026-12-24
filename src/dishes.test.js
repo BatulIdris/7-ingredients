@@ -1,42 +1,28 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { closestDishes, dishes, dishOn, pantry, toRecipe } from './dishes.js'
+import { dishes, dishOn, isSauce, pantry, weekOn, weeks } from './dishes.js'
 import { kcalPerServing } from './kitchen.js'
 
-let n = 0
-const newId = () => `id${n++}`
+test('each week is 7 dishes made from exactly 7 foods, sauces aside', () => {
+  for (const week of weeks) {
+    assert.equal(week.length, 7)
+    assert.equal(new Set(week.flatMap((d) => Object.keys(d.items)).filter((n) => !isSauce(n))).size, 7)
+  }
+})
 
-test('every dish has 7 known ingredients and a believable calorie count', () => {
+test('every dish has known foods, at most 7, and a believable calorie count', () => {
+  assert.equal(new Set(dishes.map((d) => d.name)).size, dishes.length)
   for (const dish of dishes) {
     const names = Object.keys(dish.items)
-    assert.equal(names.length, 7, dish.name)
     names.forEach((name) => assert.ok(pantry[name], `${dish.name}: ${name}`))
-    const { recipe, foods } = toRecipe(dish, [], newId)
-    const kcal = kcalPerServing(recipe, foods)
+    assert.ok(names.length <= 7, dish.name)
+    const kcal = kcalPerServing(dish)
     assert.ok(kcal > 300 && kcal < 900, `${dish.name}: ${kcal}`)
   }
 })
 
-test('each day in a two-week run has a different dish, across a month end', () => {
-  const days = Array.from({ length: 14 }, (_, i) => new Date(Date.UTC(2026, 11, 25 + i)).toISOString().slice(0, 10))
-  assert.equal(new Set(days.map((d) => dishOn(d).name)).size, 14)
-})
-
-test('foods you already have are reused, not duplicated', () => {
-  const mine = { id: 'mine', name: 'eggs', unit: 'each', kcal: 80, per: 1, have: 6 }
-  const { foods, recipe } = toRecipe(dishes.find((d) => d.items.Eggs), [mine], newId)
-  assert.equal(foods.length, 7)
-  assert.ok(recipe.items.some((i) => i.foodId === 'mine'))
-})
-
-test('dishes you can cook now come first, then the ones missing least', () => {
-  const shakshuka = dishes.find((d) => d.name.startsWith('Shakshuka'))
-  const { foods, recipe } = toRecipe(shakshuka, [], newId)
-  const stocked = foods.map((f) => ({ ...f, have: recipe.items.find((i) => i.foodId === f.id).qty }))
-  const ranked = closestDishes(stocked, newId)
-  assert.equal(ranked.length, dishes.length)
-  assert.equal(ranked[0].dish, shakshuka)
-  assert.equal(ranked[0].missing.length, 0)
-  const counts = ranked.map((r) => r.missing.length)
-  assert.deepEqual(counts, counts.toSorted((a, b) => a - b))
+test('Monday to Sunday cooks through one week in order, across a new year', () => {
+  const days = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2026, 11, 28 + i)).toISOString().slice(0, 10))
+  assert.deepEqual(days.map(dishOn), weekOn(days[0]))
+  assert.notEqual(weekOn('2027-01-04'), weekOn(days[0]))
 })

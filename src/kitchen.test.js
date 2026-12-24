@@ -1,31 +1,36 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { eatenOn, kcalPerServing, takeIngredients, toBuy } from './kitchen.js'
+import { closestFirst, eatenOn, missing, shoppingList } from './kitchen.js'
+import { fromFirstVersion } from './store.js'
 
-const foods = [
-  { id: 'egg', name: 'Eggs', unit: 'each', kcal: 72, per: 1, have: 3 },
-  { id: 'rice', name: 'Rice', unit: 'g', kcal: 365, per: 100, have: 100 },
-]
-const friedRice = { id: 'a', servings: 2, items: [{ foodId: 'egg', qty: 2 }, { foodId: 'rice', qty: 100 }] }
-const omelette = { id: 'b', servings: 1, items: [{ foodId: 'egg', qty: 3 }] }
+const friedRice = { name: 'Fried rice', items: { Eggs: 2, 'Rice': 100 } }
+const omelette = { name: 'Omelette', items: { Eggs: 3, Spinach: 50, Butter: 10 } }
 
-test('calories are split across servings', () => {
-  assert.equal(kcalPerServing(friedRice, foods), 255) // (144 + 365) / 2
+test('missing lists only foods you have not ticked', () => {
+  assert.deepEqual(missing(friedRice, ['Eggs']), ['Rice'])
+  assert.deepEqual(missing(friedRice, ['Eggs', 'Rice']), [])
 })
 
-test('a recipe you have everything for needs nothing', () => {
-  assert.deepEqual(toBuy([friedRice], foods), [])
+test('dishes missing the least come first', () => {
+  assert.deepEqual(closestFirst([omelette, friedRice], ['Rice']), [friedRice, omelette])
 })
 
-test('two recipes sharing an ingredient are added together', () => {
-  assert.deepEqual(toBuy([friedRice, omelette], foods), [{ food: foods[0], qty: 2 }])
-})
-
-test('cooking uses ingredients up and never goes below zero', () => {
-  assert.deepEqual(takeIngredients(friedRice, foods).map((f) => f.have), [1, 0])
-  assert.equal(takeIngredients(omelette, [{ ...foods[0], have: 1 }])[0].have, 0)
+test('two dishes sharing a food are added together, and ticked foods are left out', () => {
+  assert.deepEqual(shoppingList([friedRice, omelette], ['Spinach', 'Butter']), [{ name: 'Eggs', qty: 5 }, { name: 'Rice', qty: 100 }])
 })
 
 test('only the chosen day is counted', () => {
   assert.equal(eatenOn([{ date: '2026-01-01', kcal: 300 }, { date: '2026-01-02', kcal: 500 }], '2026-01-02'), 500)
+})
+
+test('data from the first version carries over', () => {
+  const next = fromFirstVersion({
+    goal: 1800, log: [{ id: 'a' }],
+    foods: [{ id: 'o', name: 'Olive oil', kcal: 810, per: 100, have: 0 }, { id: 'm', name: 'Mango', kcal: 100, per: 1, have: 2 }],
+    recipes: [{ id: 'x', name: 'Mango bowl', servings: 2, items: [{ foodId: 'm', qty: 2 }] }, { id: 'y', name: 'Built in', steps: ['x'], servings: 2, items: [] }],
+  })
+  assert.deepEqual(next.have, ['Cooking oil', 'Mango'])
+  assert.deepEqual(next.myFoods, ['Mango'])
+  assert.deepEqual(next.recipes.map((r) => [r.name, r.kcal, r.items]), [['Mango bowl', 100, { Mango: null }]])
+  assert.equal(next.goal, 1800)
 })

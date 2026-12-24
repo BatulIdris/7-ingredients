@@ -1,35 +1,30 @@
-// All the kitchen maths, kept free of React so it can be tested on its own.
-// food:   { id, name, unit, kcal, per, have }   e.g. 365 kcal per 100 g, 500 g at home
-// recipe: { id, name, servings, items: [{ foodId, qty }] }
+// The kitchen logic, kept free of React so it can be tested on its own.
+// dish: { name, minutes, servings, items: { [food name]: amount }, steps }
+// have: the names of the foods you've ticked
+import { pantry } from './dishes.js'
 
-export const round = (n) => Math.round(n * 100) / 100
+export const missing = (dish, have) => Object.keys(dish.items).filter((name) => !have.includes(name))
 
-const find = (foods, id) => foods.find((f) => f.id === id)
+export const closestFirst = (dishes, have) =>
+  dishes.toSorted((a, b) => missing(a, have).length - missing(b, have).length)
 
-export function kcalPerServing(recipe, foods) {
-  const total = recipe.items.reduce((sum, { foodId, qty }) => {
-    const food = find(foods, foodId)
-    return sum + (food.kcal / food.per) * qty
-  }, 0)
-  return Math.round(total / recipe.servings)
-}
-
-// What you still need to make all of these recipes, adding up ingredients they share.
-export function toBuy(recipes, foods) {
+// Adds up every planned dish first, so two dishes sharing a food ask for enough of it.
+export function shoppingList(planned, have) {
   const need = new Map()
-  for (const { foodId, qty } of recipes.flatMap((r) => r.items)) {
-    need.set(foodId, (need.get(foodId) ?? 0) + qty)
+  for (const [name, qty] of planned.flatMap((dish) => Object.entries(dish.items))) {
+    if (!have.includes(name)) need.set(name, (need.get(name) ?? 0) + qty)
   }
-  return [...need]
-    .map(([id, qty]) => ({ food: find(foods, id), qty: round(qty - find(foods, id).have) }))
-    .filter(({ qty }) => qty > 0)
+  return [...need].map(([name, qty]) => ({ name, qty }))
 }
 
-export function takeIngredients(recipe, foods) {
-  return foods.map((food) => {
-    const used = recipe.items.filter((i) => i.foodId === food.id).reduce((sum, i) => sum + i.qty, 0)
-    return used ? { ...food, have: Math.max(0, round(food.have - used)) } : food
-  })
+// Your own recipes carry the calories you typed in, or null.
+export function kcalPerServing(dish) {
+  if (dish.own) return dish.kcal
+  const total = Object.entries(dish.items).reduce((sum, [name, qty]) => {
+    const [, kcal, per] = pantry[name]
+    return sum + (kcal / per) * qty
+  }, 0)
+  return Math.round(total / dish.servings)
 }
 
 export const eatenOn = (log, date) =>
