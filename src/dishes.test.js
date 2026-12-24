@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { dishes, isSauce, pantry, pickFor, weekOn, weeks } from './dishes.js'
+import { common, dishes, isSauce, pantry, pickFor, weekOn, weeks } from './dishes.js'
 import { kcalPerServing } from './kitchen.js'
 
 test('each week is 7 dishes made from exactly 7 foods, sauces aside', () => {
@@ -16,10 +16,13 @@ test('every dish has known foods, at most 7, and a believable calorie count', ()
     const names = Object.keys(dish.items)
     names.forEach((name) => assert.ok(pantry[name], `${dish.name}: ${name}`))
     assert.ok(names.length <= 7, dish.name)
+    assert.ok(dish.extras?.length && dish.extras.every((name) => pantry[name]), `${dish.name}: extras`)
     const kcal = kcalPerServing(dish)
     assert.ok(kcal > 300 && kcal < 900, `${dish.name}: ${kcal}`)
   }
 })
+
+test('the first screen offers real foods', () => common.forEach((name) => assert.ok(pantry[name], name)))
 
 test('the pick changes daily and goes back to the start of the list', () => {
   const picks = ['2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'].map((d) => pickFor(d, ['a', 'b', 'c']))

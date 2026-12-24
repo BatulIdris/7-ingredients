@@ -8,7 +8,7 @@ You get home hungry, find a recipe, and realize you're missing the main ingredie
 
 ## Try it in a minute
 
-1. Press **Try an example** to fill the kitchen.
+1. Tap a few foods you have and press **Show my dinners**, or press **Try an example**.
 2. **Cook** shows only dinners you have everything for, with tonight's pick first. Tap one for the steps.
 3. **Shopping** shows dinners you're close to. Press **Add to shopping** on one, then **Got it** on each item, and it moves to Cook.
 4. **Add this week's food** plans a week of dinners from the same seven foods.
@@ -26,6 +26,7 @@ npm test
 - React and Vite, with no server. Data is saved in your browser with `localStorage`, so it stays on one device.
 - `src/kitchen.js` holds the logic as plain functions, separate from the screens, so it can be tested without a browser.
 - You tap foods instead of typing amounts. It's faster when you're hungry, but the app can't tell if you have too little of something.
+- Spices are optional extras on each recipe. Tapping one there saves it, so nobody has to list a whole spice rack before cooking.
 - Set how many people you're cooking for once. Every amount, and the shopping list, scales to match.
 - The shopping list adds up every planned dish, so two dishes that share eggs ask for enough eggs.
 - Tonight's pick comes from the dinners you can already cook, and changes with the date. Each week's seven dishes share seven foods, and the ones that spoil first are used first. Sauces, oil, salt and pepper aren't counted.

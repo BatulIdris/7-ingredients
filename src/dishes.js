@@ -2,15 +2,50 @@
 const G = (kcal) => ['g', kcal, 100]
 const ML = (kcal) => ['ml', kcal, 100]
 const EACH = (kcal) => ['each', kcal, 1]
+const TSP = ['tsp', 6, 1]
 export const shelves = {
   'Meat, fish and protein': { 'Chicken breast': G(120), 'Ground beef': G(176), 'Eggs': EACH(72), 'Salmon': G(208), 'Canned tuna': G(116), 'Tofu': G(144) },
   'Rice, pasta, bread and beans': { 'Rice': G(365), 'Pasta': G(357), 'Noodles': G(384), 'Tortillas': EACH(140), 'Bread slices': EACH(80), 'Black beans': G(91), 'Chickpeas': G(139), 'Red lentils': G(358) },
   'Vegetables and fruit': { 'Onions': EACH(44), 'Garlic cloves': EACH(4), 'Bell peppers': EACH(31), 'Spinach': G(23), 'Carrots': EACH(25), 'Potatoes': G(77), 'Sweet potatoes': G(86), 'Broccoli': G(34), 'Mushrooms': G(22), 'Canned tomatoes': G(25), 'Cherry tomatoes': G(18), 'Frozen peas': G(77), 'Sweetcorn': G(86), 'Cucumber': EACH(45), 'Avocado': EACH(240), 'Spring onions': EACH(5), 'Black olives': G(116), 'Lemon': EACH(17), 'Lime': EACH(20) },
   'Dairy and coconut milk': { 'Butter': G(717), 'Greek yogurt': G(97), 'Coconut milk': ML(200) },
-  'Oil, sauces and spices': { 'Cooking oil': ML(810), 'Soy sauce': ML(60), 'Salsa': G(29), 'Honey': G(304), 'Sesame oil': ML(810), 'Curry powder': G(325) },
+  'Oil and sauces': { 'Cooking oil': ML(810), 'Soy sauce': ML(60), 'Salsa': G(29), 'Honey': G(304), 'Sesame oil': ML(810), 'Curry powder': G(325) },
+  'Spices': { 'Garlic powder': TSP, 'Ginger': TSP, 'Cumin': TSP, 'Turmeric': TSP, 'Chili powder': TSP, 'Paprika': TSP, 'Italian herbs': TSP, 'Old Bay': TSP },
 }
 export const pantry = Object.assign({}, ...Object.values(shelves))
-export const isSauce = (name) => name in shelves['Oil, sauces and spices']
+export const isSauce = (name) => name in shelves['Oil and sauces'] || name in shelves['Spices']
+export const common = ['Eggs', 'Rice', 'Pasta', 'Tortillas', 'Chicken breast', 'Ground beef', 'Black beans', 'Canned tomatoes', 'Onions', 'Potatoes', 'Bell peppers', 'Soy sauce']
+
+// Optional spices that suit each dish. They never count as missing.
+const tastier = {
+  'Chicken and pepper rice bowls': ['Garlic powder', 'Ginger', 'Chili powder'],
+  'Chicken fajita tacos': ['Cumin', 'Chili powder', 'Paprika', 'Garlic powder'],
+  'Spinach and pepper egg wraps': ['Turmeric', 'Cumin', 'Chili powder'],
+  'Spinach egg fried rice': ['Garlic powder', 'Ginger', 'Chili powder'],
+  'Black bean and egg tacos': ['Cumin', 'Chili powder', 'Garlic powder'],
+  'Salsa beans and rice': ['Cumin', 'Chili powder', 'Garlic powder'],
+  'Rice and bean burritos': ['Cumin', 'Paprika', 'Chili powder'],
+  'Beef and tomato pasta': ['Italian herbs', 'Garlic powder', 'Chili powder'],
+  'Beef and potato hash': ['Paprika', 'Garlic powder', 'Old Bay'],
+  'Lentil bolognese': ['Italian herbs', 'Garlic powder', 'Paprika'],
+  'Lentil and potato curry': ['Ginger', 'Cumin', 'Turmeric', 'Garlic powder'],
+  'Carrot and lentil soup': ['Cumin', 'Ginger', 'Turmeric'],
+  'Crispy potatoes with curried lentils': ['Cumin', 'Turmeric', 'Garlic powder'],
+  'Roast carrot and tomato pasta': ['Italian herbs', 'Garlic powder', 'Chili powder'],
+  'Lemon garlic chicken with rice': ['Paprika', 'Italian herbs', 'Old Bay'],
+  'Tomato and spinach pasta': ['Italian herbs', 'Chili powder'],
+  'Creamy chickpea curry': ['Ginger', 'Cumin', 'Turmeric', 'Chili powder'],
+  'Black bean and avocado tacos': ['Cumin', 'Chili powder', 'Paprika'],
+  'Veggie egg fried rice': ['Ginger', 'Chili powder'],
+  'Shakshuka with avocado': ['Cumin', 'Paprika', 'Chili powder'],
+  'Roast salmon and potatoes': ['Old Bay', 'Paprika', 'Italian herbs'],
+  'Red lentil soup': ['Ginger', 'Cumin', 'Turmeric'],
+  'Greek chicken wraps': ['Italian herbs', 'Paprika', 'Garlic powder'],
+  'Sticky tofu noodles': ['Ginger', 'Chili powder'],
+  'Lemon tuna pasta': ['Italian herbs', 'Chili powder', 'Old Bay'],
+  'Loaded sweet potatoes': ['Cumin', 'Chili powder', 'Paprika'],
+  'Mushroom and spinach omelette': ['Garlic powder', 'Paprika'],
+  'Beef and pepper rice bowls': ['Ginger', 'Chili powder'],
+}
 
 // One shop, one dish a day: each week uses the same 7 foods. Sauces, salt and pepper aren't counted.
 // Dishes using the food that spoils first come first, starting on Monday.
@@ -109,7 +144,7 @@ const ideas = [
     steps: ['Cook the rice by its packet.', 'Brown the beef for 6 to 8 minutes, until no pink is left.', 'Add the sliced peppers and garlic for 4 minutes, then the soy sauce and honey.', 'Serve over the rice with sliced spring onions.'] },
 ].map((dish) => ({ ...dish, servings: 2 }))
 
-export const dishes = [...weeks.flat(), ...ideas]
+export const dishes = [...weeks.flat(), ...ideas].map((dish) => ({ ...dish, extras: tastier[dish.name] }))
 
 const dayNumber = (date) => Date.parse(date) / 86_400_000
 
