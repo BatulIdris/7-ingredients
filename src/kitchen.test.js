@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { amount, closestFirst, eatenOn, missing, scaled, shoppingList } from './kitchen.js'
+import { leftovers, amount, closestFirst, eatenOn, missing, scaled, shoppingList } from './kitchen.js'
 import { fromFirstVersion } from './store.js'
 
 const friedRice = { name: 'Fried rice', items: { Eggs: 2, 'Rice': 100 } }
@@ -44,4 +44,9 @@ test('amounts scale to the people you cook for, and own recipes stay as they are
   assert.equal(amount('Eggs', scaled(dish, 3).items.Eggs), '4')
   assert.deepEqual(scaled({ servings: 2, items: { Mango: null } }, 5).items, { Mango: null })
   assert.equal(amount('Mango', null), '')
+})
+
+test('leftovers with rice get the shorter time', () => {
+  assert.match(leftovers({ items: { Rice: 150 } }), /1 day/)
+  assert.match(leftovers({ items: { Pasta: 160 } }), /3 to 4 days/)
 })

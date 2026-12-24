@@ -13,6 +13,16 @@ export const shelves = {
 }
 export const pantry = Object.assign({}, ...Object.values(shelves))
 export const isSauce = (name) => name in shelves['Oil and cooking sauces'] || name in shelves['Spices']
+// Fridge times at 4°C (40°F) from foodsafety.gov and USDA. Foods with no official time found are left out.
+export const keeps = {
+  'Chicken breast': 'Raw: 1 to 2 days in the fridge, or freeze it',
+  'Ground beef': 'Raw: 1 to 2 days in the fridge, or freeze it',
+  'Salmon': 'Raw: 1 to 3 days in the fridge, or freeze it',
+  'Eggs': '3 to 5 weeks in the fridge, in the shell',
+  'Black beans': 'Opened can: 3 to 4 days in the fridge, in a tub',
+  'Chickpeas': 'Opened can: 3 to 4 days in the fridge, in a tub',
+  'Canned tomatoes': 'Opened can: 5 to 7 days in the fridge, in a tub',
+}
 export const common = ['Eggs', 'Rice', 'Pasta', 'Tortillas', 'Chicken breast', 'Ground beef', 'Black beans', 'Canned tomatoes', 'Onions', 'Potatoes', 'Bell peppers', 'Soy sauce']
 
 // One shop, one dish a day: each week uses the same 7 foods. Sauces, salt and pepper aren't counted.

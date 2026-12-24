@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { common, dishes, isSauce, pantry, pickFor, weekOn, weeks } from './dishes.js'
+import { keeps, common, dishes, isSauce, pantry, pickFor, weekOn, weeks } from './dishes.js'
 import { kcalPerServing } from './kitchen.js'
 
 test('each week is 7 dishes made from exactly 7 foods, sauces aside', () => {
@@ -38,4 +38,8 @@ test('the weekly seven stays the same Monday to Sunday, then changes', () => {
 test('every food you can tick is used in at least one dish', () => {
   const used = new Set(dishes.flatMap((d) => Object.keys({ ...d.items, ...d.flavor })))
   assert.deepEqual(Object.keys(pantry).filter((name) => !used.has(name)), [])
+})
+
+test('storage notes are for foods in the app', () => {
+  assert.deepEqual(Object.keys(keeps).filter((name) => !pantry[name]), [])
 })

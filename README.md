@@ -29,6 +29,7 @@ npm test
 - Every dinner lists exactly seven ingredients, plus salt and pepper. Flavor counts toward the seven, but missing a spice never hides a dinner.
 - Tapping a spice inside a recipe saves it, so nobody has to list a whole spice rack before cooking.
 - Recipes are for two. Cooking for more? Change it once in settings, the icon in the corner. Every amount, and the shopping list, scales to match.
+- Short notes say how long food lasts, using foodsafety.gov and USDA times. Leftover rice uses the UK health service's stricter one-day advice.
 - The shopping list adds up every planned dish, so two dishes that share eggs ask for enough eggs.
 - Tonight's pick comes from the dinners you can already cook, and changes with the date. Each week's seven dishes share seven foods, and the ones that spoil first are used first. Sauces, spices and oil aren't counted in those weekly seven.
 - Calories are optional and approximate.

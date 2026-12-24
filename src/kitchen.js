@@ -47,3 +47,6 @@ export const eatenOn = (log, date) =>
 
 // en-CA formats as YYYY-MM-DD in the user's own time zone; toISOString would use UTC.
 export const today = () => new Date().toLocaleDateString('en-CA')
+
+// US advice allows 3 to 4 days for rice too; the UK's NHS says 1, so rice gets the careful answer.
+export const leftovers = (dish) => (Object.keys(dish.items).some((name) => /\brice\b/i.test(name)) ? 'Eat them within 1 day, because rice goes bad faster than you think.' : 'Eat them within 3 to 4 days.')

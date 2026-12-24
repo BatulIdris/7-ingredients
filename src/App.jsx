@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { common, dishes, isSauce, pantry, pickFor, shelves, weekOn } from './dishes.js'
-import { amount, closestFirst, eatenOn, kcalPerServing, missing, scaled, shoppingList, today } from './kitchen.js'
+import { keeps, common, dishes, isSauce, pantry, pickFor, shelves, weekOn } from './dishes.js'
+import { leftovers, amount, closestFirst, eatenOn, kcalPerServing, missing, scaled, shoppingList, today } from './kitchen.js'
 import { example, useKitchen } from './store.js'
 
 const toggle = (list, item) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item])
@@ -101,7 +101,7 @@ function Dish({ dish, label, state, patch, setHave }) {
 
   return (
     <li>
-      <details className="dish">
+      <details className="dish" name="dish" onToggle={(e) => e.target === e.currentTarget && e.currentTarget.open && e.currentTarget.firstElementChild.scrollIntoView({ block: 'nearest' })}>
         <summary>
           {dish.name}
           {label && <span className="label">{label}</span>}
@@ -126,7 +126,8 @@ function Dish({ dish, label, state, patch, setHave }) {
           </div>
         )}
         <ol>{dish.steps.map((s) => <li key={s}>{s}</li>)}</ol>
-        <p className="muted">Have salt and pepper? Add a pinch as you cook, then taste before serving. Put leftovers in the fridge within 2 hours and reheat until steaming. Eat leftover rice within a day.</p>
+        <p className="muted">Have salt and pepper? Add a pinch as you cook, then taste before serving.</p>
+        <p className="muted"><strong>Leftovers:</strong> in the fridge within 2 hours. {leftovers(dish)} Reheat until steaming. Not sure how old they are? Throw them out.</p>
         <div className="buttons">
           {goal > 0 && kcal !== null && (
             <button onClick={() => patch({ log: [...log, { id: crypto.randomUUID(), date: today(), name: dish.name, kcal }] })}>Log {kcal} calories</button>
@@ -227,6 +228,17 @@ function MyKitchen({ state, patch, all, setHave }) {
         {myFoods.length > 0 && <div role="group" aria-label="Added by you"><h3>Added by you</h3><Chips names={myFoods} picked={have} onPick={setHave} /></div>}
       </section>
       <section>
+        <details>
+          <summary>How long does food last?</summary>
+          <ul>
+            <li><span>Cooked dinners<small>3 to 4 days in the fridge</small></span></li>
+            <li><span>Cooked rice<small>1 day in the fridge, to be careful</small></span></li>
+            {Object.entries(keeps).map(([name, time]) => <li key={name}><span>{name}<small>{time}</small></span></li>)}
+          </ul>
+          <p className="muted">Bad food can look and smell fine, so go by the days. Times from <a href="https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts">foodsafety.gov</a> and <a href="https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/shelf-stable-food">USDA</a>. The rice time is the UK health service's stricter advice.</p>
+        </details>
+      </section>
+      <section>
         <h2>Something else?</h2>
         <p className="muted">Foods you add here can be used in your own recipes.</p>
         <form onSubmit={add}>
@@ -262,7 +274,7 @@ function Shopping({ state, patch, all, setHave }) {
         <ul>
           {list.map(({ name, qty }) => (
             <li key={name}>
-              <span>{name}<small>{amount(name, qty)}</small></span>
+              <span>{name}<small>{amount(name, qty)}</small>{keeps[name] && <small>{keeps[name]}</small>}</span>
               <button aria-label={`Got ${name}`} onClick={() => setHave([...have, name])}>Got it</button>
             </li>
           ))}
