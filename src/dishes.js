@@ -1,3 +1,5 @@
+import { toBuy } from './kitchen.js'
+
 // Approximate calories: [unit, calories, per amount]. Names match the example kitchen so foods are reused.
 const G = (kcal) => ['g', kcal, 100]
 const ML = (kcal) => ['ml', kcal, 100]
@@ -73,4 +75,14 @@ export function toRecipe(dish, foods, newId) {
     return { foodId: food.id, qty }
   })
   return { foods: all, recipe: { id: newId(), name: dish.name, servings: 2, items, steps: dish.steps } }
+}
+
+// Every dish with what you'd still need to buy, fewest missing ingredients first.
+export function closestDishes(foods, newId) {
+  return dishes
+    .map((dish) => {
+      const { recipe, foods: withDish } = toRecipe(dish, foods, newId)
+      return { dish, missing: toBuy([recipe], withDish) }
+    })
+    .sort((a, b) => a.missing.length - b.missing.length)
 }

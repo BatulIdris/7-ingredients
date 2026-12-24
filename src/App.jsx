@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { eatenOn, kcalPerServing, round, takeIngredients, toBuy, today } from './kitchen.js'
-import { dishOn, toRecipe } from './dishes.js'
+import { closestDishes, dishOn, toRecipe } from './dishes.js'
 import { example, useKitchen } from './store.js'
 
 const id = () => crypto.randomUUID()
@@ -68,8 +68,10 @@ function Today({ state, patch }) {
         </div>
       </section>
 
+      <WhatCanIMake state={state} patch={patch} />
+
       <section>
-        <h2>You can cook now</h2>
+        <h2>Your recipes, ready to cook</h2>
         {ready.length === 0 && <p className="muted">Nothing yet. Recipes show up here when you have every ingredient.</p>}
         <ul>
           {ready.map((r) => {
@@ -104,16 +106,56 @@ function Today({ state, patch }) {
   )
 }
 
-function DishOfTheDay({ dish, state, patch }) {
+function PlanDish({ dish, state, patch, className, children }) {
   const { foods, recipes, planned } = state
-  const { recipe, foods: withDish } = toRecipe(dish, foods, id)
   const saved = recipes.find((r) => r.name === dish.name)
   const isPlanned = saved && planned.includes(saved.id)
 
   function plan() {
     if (saved) patch({ planned: [...planned, saved.id] })
-    else patch({ foods: withDish, recipes: [...recipes, recipe], planned: [...planned, recipe.id] })
+    else {
+      const { recipe, foods: withDish } = toRecipe(dish, foods, id)
+      patch({ foods: withDish, recipes: [...recipes, recipe], planned: [...planned, recipe.id] })
+    }
   }
+
+  return (
+    <button className={className} disabled={isPlanned} onClick={plan}>
+      {isPlanned ? 'Planned' : children}
+    </button>
+  )
+}
+
+function WhatCanIMake({ state, patch }) {
+  const ranked = closestDishes(state.foods, id)
+  const row = ({ dish, missing }) => (
+    <li key={dish.name}>
+      <span>{dish.name}
+        <small>{dish.minutes} minutes</small>
+        <small>{missing.length ? `To buy: ${missing.map((m) => m.food.name).join(', ')}` : 'You have everything'}</small>
+      </span>
+      <PlanDish dish={dish} state={state} patch={patch}>Plan it</PlanDish>
+    </li>
+  )
+
+  return (
+    <section>
+      <h2>What can I make?</h2>
+      <p className="muted">
+        {state.foods.some((f) => f.have > 0) ? 'Closest to what you have comes first. Plan one and the rest goes on your shopping list.'
+          : "Add what's in your Kitchen and the closest dishes move to the top."}
+      </p>
+      <ul>{ranked.slice(0, 3).map(row)}</ul>
+      <details>
+        <summary>See all {ranked.length} dishes</summary>
+        <ul>{ranked.slice(3).map(row)}</ul>
+      </details>
+    </section>
+  )
+}
+
+function DishOfTheDay({ dish, state, patch }) {
+  const { recipe, foods: withDish } = toRecipe(dish, state.foods, id)
 
   return (
     <section className="dish">
@@ -126,7 +168,7 @@ function DishOfTheDay({ dish, state, patch }) {
         })}
       </ul>
       <Steps steps={dish.steps} />
-      <button className="primary" disabled={isPlanned} onClick={plan}>{isPlanned ? 'Planned' : 'Plan it and add to shopping'}</button>
+      <PlanDish className="primary" dish={dish} state={state} patch={patch}>Plan it and add to shopping</PlanDish>
     </section>
   )
 }

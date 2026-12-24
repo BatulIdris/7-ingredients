@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { dishes, dishOn, pantry, toRecipe } from './dishes.js'
+import { closestDishes, dishes, dishOn, pantry, toRecipe } from './dishes.js'
 import { kcalPerServing } from './kitchen.js'
 
 let n = 0
@@ -27,4 +27,16 @@ test('foods you already have are reused, not duplicated', () => {
   const { foods, recipe } = toRecipe(dishes.find((d) => d.items.Eggs), [mine], newId)
   assert.equal(foods.length, 7)
   assert.ok(recipe.items.some((i) => i.foodId === 'mine'))
+})
+
+test('dishes you can cook now come first, then the ones missing least', () => {
+  const shakshuka = dishes.find((d) => d.name.startsWith('Shakshuka'))
+  const { foods, recipe } = toRecipe(shakshuka, [], newId)
+  const stocked = foods.map((f) => ({ ...f, have: recipe.items.find((i) => i.foodId === f.id).qty }))
+  const ranked = closestDishes(stocked, newId)
+  assert.equal(ranked.length, dishes.length)
+  assert.equal(ranked[0].dish, shakshuka)
+  assert.equal(ranked[0].missing.length, 0)
+  const counts = ranked.map((r) => r.missing.length)
+  assert.deepEqual(counts, counts.toSorted((a, b) => a - b))
 })
