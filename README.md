@@ -6,6 +6,10 @@ Dinner from what you already have. Tap what's in your kitchen and see what you c
 
 You get home hungry, find a recipe, and realize you're missing the main ingredient. 7 Ingredients starts from what you already have. It's made for tired students who still want a dinner that tastes good, with a short shopping list and less wasted food.
 
+## The main goal
+
+It has to be easy. People open this app hungry and tired, so it should never overwhelm them: a few taps, one clear answer, and anything extra stays out of the way. If a new feature makes dinner harder to find, it doesn't go in.
+
 ## Try it in a minute
 
 1. Tap a few foods you have and press **Show my dinners**, or press **Try an example**.
