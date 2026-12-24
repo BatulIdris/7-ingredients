@@ -28,7 +28,7 @@ npm test
 - You tap foods instead of typing amounts. It's faster when you're hungry, but the app can't tell if you have too little of something.
 - Every dinner lists exactly seven ingredients, plus salt and pepper. Flavor counts toward the seven, but missing a spice never hides a dinner.
 - Tapping a spice inside a recipe saves it, so nobody has to list a whole spice rack before cooking.
-- Set how many people you're cooking for once. Every amount, and the shopping list, scales to match.
+- Recipes are for two. Cooking for more? Change it once in settings, the icon in the corner. Every amount, and the shopping list, scales to match.
 - The shopping list adds up every planned dish, so two dishes that share eggs ask for enough eggs.
 - Tonight's pick comes from the dinners you can already cook, and changes with the date. Each week's seven dishes share seven foods, and the ones that spoil first are used first. Sauces, spices and oil aren't counted in those weekly seven.
 - Calories are optional and approximate.

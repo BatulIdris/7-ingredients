@@ -26,7 +26,15 @@ export default function App() {
 
   return (
     <>
-      <header><h1>7 Ingredients</h1></header>
+      <header>
+        <h1>7 Ingredients</h1>
+        <button className="gear" popoverTarget="settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M3 7h9m6 0h3M3 17h3m6 0h9" /><circle cx="15" cy="7" r="3" /><circle cx="9" cy="17" r="3" />
+          </svg>
+        </button>
+      </header>
+      <Settings people={state.people} patch={patch} />
       <nav aria-label="Main">{['Cook', 'My kitchen', 'Shopping'].map(link)}</nav>
       <main><Screen state={state} patch={patch} all={all} setHave={setHave} setTab={open} /></main>
       <footer>{link('Calories')}</footer>
@@ -50,6 +58,19 @@ function QuickStart({ setHave, have, setTab }) {
   )
 }
 
+function Settings({ people, patch }) {
+  return (
+    <div id="settings" popover="auto" role="dialog" aria-label="Settings">
+      <div className="people" role="group" aria-label="How many people">
+        <button aria-label="Fewer people" disabled={people <= 1} onClick={() => patch({ people: people - 1 })}>−</button>
+        <span role="status">Cooking for {people}</span>
+        <button aria-label="More people" disabled={people >= 12} onClick={() => patch({ people: people + 1 })}>+</button>
+      </div>
+      <p className="muted">Recipes and your shopping list change to match.</p>
+    </div>
+  )
+}
+
 function Cook({ state, patch, all, setHave, setTab }) {
   const { have, people } = state
 
@@ -61,11 +82,6 @@ function Cook({ state, patch, all, setHave, setTab }) {
   return (
     <section>
       <h2>Cook now</h2>
-      <div className="people" role="group" aria-label="How many people">
-        <button aria-label="Fewer people" disabled={people <= 1} onClick={() => patch({ people: people - 1 })}>−</button>
-        <span role="status">Cooking for {people}</span>
-        <button aria-label="More people" disabled={people >= 12} onClick={() => patch({ people: people + 1 })}>+</button>
-      </div>
       <p className="muted">{ready.length ? 'You have everything for these.' : "Nothing yet, but you're close to this one."}</p>
       <ul>
         <Dish dish={pick} label={ready.length ? "Tonight's pick" : 'Closest'} state={state} patch={patch} setHave={setHave} />
@@ -89,7 +105,7 @@ function Dish({ dish, label, state, patch, setHave }) {
         <summary>
           {dish.name}
           {label && <span className="label">{label}</span>}
-          <small>{[dish.minutes && `${dish.minutes} minutes`, dish.own && `serves ${dish.servings}`, kcal !== null && `about ${kcal} calories each`].filter(Boolean).join(', ')}</small>
+          <small>{[dish.minutes && `${dish.minutes} minutes`, dish.own ? `serves ${dish.servings}` : people !== 2 && `for ${people}`, kcal !== null && `about ${kcal} calories each`].filter(Boolean).join(', ')}</small>
           {need.length > 0 && <small>Missing: {need.join(', ')}</small>}
         </summary>
         <ul className="ingredients">

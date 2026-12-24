@@ -9,7 +9,7 @@ h1, h2, h3, p, ul { margin: 0; padding: 0; }
 
 /* gingham tablecloth */
 header {
-  padding: 1.5rem 1rem; text-align: center; background-color: #fff;
+  position: relative; padding: 1.5rem 1rem; text-align: center; background-color: #fff;
   background-image: linear-gradient(90deg, #c2263f73 50%, transparent 50%), linear-gradient(#c2263f73 50%, transparent 50%);
   background-size: 28px 28px;
 }
@@ -51,6 +51,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 fieldset { width: 100%; margin: 0; padding: 0; border: 0; }
 legend { margin-bottom: .4rem; font-size: .875rem; }
 
+.gear { position: absolute; top: .6rem; right: .6rem; display: grid; place-items: center; width: 44px; padding: 0; }
+#settings { position: fixed; inset: 4rem .6rem auto auto; margin: 0; padding: 1rem; width: 17rem; border: 1px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); }
 .people { display: flex; align-items: center; gap: .8rem; font-weight: 500; }
 .people button { width: 44px; padding: 0; font-size: 1.3rem; }
 
