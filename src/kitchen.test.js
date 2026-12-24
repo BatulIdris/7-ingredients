@@ -40,6 +40,7 @@ test('amounts scale to the people you cook for, and own recipes stay as they are
   const forTwo = scaled(dish, 2).items
   assert.equal(amount('Eggs', forTwo.Eggs), '3')
   assert.equal(amount('Rice', forTwo.Rice), '150 g')
+  assert.equal(amount('Cumin', 1.33), '1.5 tsp')
   assert.equal(amount('Eggs', scaled(dish, 3).items.Eggs), '4')
   assert.deepEqual(scaled({ servings: 2, items: { Mango: null } }, 5).items, { Mango: null })
   assert.equal(amount('Mango', null), '')

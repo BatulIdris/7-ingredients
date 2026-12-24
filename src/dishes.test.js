@@ -15,8 +15,8 @@ test('every dish has known foods, at most 7, and a believable calorie count', ()
   for (const dish of dishes) {
     const names = Object.keys(dish.items)
     names.forEach((name) => assert.ok(pantry[name], `${dish.name}: ${name}`))
-    assert.ok(names.length <= 7, dish.name)
-    assert.ok(dish.extras?.length && dish.extras.every((name) => pantry[name]), `${dish.name}: extras`)
+    assert.ok(names.filter((n) => !isSauce(n)).length <= 7, dish.name)
+    assert.ok(dish.extras?.length && dish.extras.every((name) => pantry[name] && !(name in dish.items)), `${dish.name}: extras`)
     const kcal = kcalPerServing(dish)
     assert.ok(kcal > 300 && kcal < 900, `${dish.name}: ${kcal}`)
   }

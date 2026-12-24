@@ -102,7 +102,7 @@ function Dish({ dish, label, state, patch, setHave }) {
         {dish.extras && (
           <div role="group" aria-label="Make it tastier">
             <h3>Make it tastier</h3>
-            <p className="muted">Optional. Tap what you have and we'll remember. Try a quarter teaspoon of each for 2 people, added while frying or roasting.</p>
+            <p className="muted">Optional. Tap what you have and we'll remember. For 2 people, try a quarter teaspoon of a spice while frying or roasting, or a splash of sauce near the end.</p>
             <Chips names={dish.extras} picked={have} onPick={setHave} />
           </div>
         )}

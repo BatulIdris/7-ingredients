@@ -14,10 +14,11 @@ export const scaled = (dish, people) => ({
   items: Object.fromEntries(Object.entries(dish.items).map(([name, qty]) => [name, qty && (qty * people) / dish.servings])),
 })
 
-// Whole eggs and onions, rounded up so you never buy too few. Grams and ml go to the nearest 5.
+// Whole eggs and onions, rounded up so you never buy too few. Teaspoons go to the nearest half, grams and ml to the nearest 5.
 export function amount(name, qty) {
   if (!qty) return ''
   const [unit] = pantry[name]
+  if (unit === 'tsp') return `${Math.max(0.5, Math.round(qty * 2) / 2)} tsp`
   return unit === 'each' ? `${Math.ceil(qty - 1e-9)}` : `${Math.max(5, Math.round(qty / 5) * 5)} ${unit}`
 }
 
